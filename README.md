@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # CyberSentinel AI
 
 > **An Intelligent Cybersecurity Threat Detection, Incident Response and Digital Forensics Framework.**  
@@ -151,3 +152,6 @@ docker compose --profile automation up --build
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Database Schema Plan](docs/DATABASE_SCHEMA.md)
 - [Security Integrations Blueprint](docs/SECURITY_INTEGRATIONS.md)
+=======
+# CyberSentinel-AI
+>>>>>>> f569cc85e89a1899c09d8ae261ff67f0a0051f27
