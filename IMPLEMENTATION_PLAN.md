@@ -20,7 +20,7 @@
 ## Phase 3: Supabase Database, Authentication & Authorization *(Complete)*
 
 **Objectives:**
-- SQL migrations covering all 25 multi-tenant tables with UUID PKs, FKs, indexes, check/unique constraints, UTC timestamps, and organization-level isolation (`supabase/migrations/0001_initial_schema.sql`, `0002_rls_and_security.sql`, `0003_storage_and_realtime.sql`) + `supabase/seed.sql`.
+- SQL migrations covering all 25 multi-tenant tables with UUID PKs, FKs, indexes, check/unique constraints, UTC timestamps, and organization-level isolation (`supabase/migrations/001_initial_schema.sql` through `006_security_policies.sql`) + `supabase/seed.sql`.
 - Row Level Security (RLS) on all 25 tables, immutable `audit_logs` & `chain_of_custody` triggers, anti-privilege-escalation policies, private `evidence` & `reports` storage buckets, and `supabase_realtime` publication.
 - Mermaid ER diagram, Data Dictionary (`docs/DATABASE_SCHEMA.md`), and setup guide (`docs/SUPABASE_SETUP.md`).
 - FastAPI JWT verification (`HS256` + `ES256`/`RS256` JWKS), server-side RBAC (`administrator`, `soc_analyst`, `viewer`), cross-organization isolation, and short-lived signed storage URLs.

@@ -2,9 +2,12 @@
 
 **Target Engine:** Supabase PostgreSQL 15+  
 **Migrations:**
-- [0001_initial_schema.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/0001_initial_schema.sql) — 25 multi-tenant tables, constraints, indexes, UTC timestamps
-- [0002_rls_and_security.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/0002_rls_and_security.sql) — RLS policies, anti-escalation triggers, immutable audit ledger
-- [0003_storage_and_realtime.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/0003_storage_and_realtime.sql) — Private `evidence` & `reports` buckets and Realtime publication
+- [001_initial_schema.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/001_initial_schema.sql) — Organizations, profiles, organization_members, assets, agents
+- [002_security_events.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/002_security_events.sql) — Security events, correlation rules, alerts
+- [003_incident_management.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/003_incident_management.sql) — Incidents, incident_alerts, incident_timeline, investigation_notes
+- [004_digital_forensics.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/004_digital_forensics.sql) — Evidence files, hashes, immutable chain_of_custody, report_records, immutable audit_logs
+- [005_ml_and_intelligence.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/005_ml_and_intelligence.sql) — Threat indicators, vulnerability_findings, scan_jobs, ml_models, ml_predictions, notifications, automation_workflows, integration_settings
+- [006_security_policies.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/006_security_policies.sql) — RLS policies across all 25 tables, signup trigger, private `evidence` & `reports` buckets, Realtime publication
 - [seed.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/seed.sql) — Multi-organization demonstration dataset
 
 ---

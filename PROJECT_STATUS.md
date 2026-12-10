@@ -17,9 +17,8 @@
 
 | Task | Status | Notes |
 | :--- | :--- | :--- |
-| 25-table SQL migration (`0001_initial_schema.sql`) | Complete | UUID PKs, FKs, indexes, check & unique constraints, UTC timestamps |
-| RLS, anti-escalation & immutable ledger (`0002_rls_and_security.sql`) | Complete | Org-scoped RLS on all 25 tables; `audit_logs` & `chain_of_custody` triggers |
-| Private storage buckets & Realtime (`0003_storage_and_realtime.sql`) | Complete | Private `evidence` & `reports` buckets; `supabase_realtime` tables |
+| 25-table modular SQL migrations (`001`–`005`) | Complete | `001_initial_schema.sql` through `005_ml_and_intelligence.sql` |
+| RLS, anti-escalation, storage & Realtime (`006_security_policies.sql`) | Complete | Org-scoped RLS on all 25 tables; private `evidence` & `reports` buckets; Realtime |
 | Multi-tenant seed data (`supabase/seed.sql`) | Complete | Two isolated organizations (`Sentinel Defense Labs`, `Aegis Cloud Corp`) |
 | ER diagram, Data Dictionary & Setup Docs | Complete | `docs/DATABASE_SCHEMA.md` & `docs/SUPABASE_SETUP.md` |
 | FastAPI JWT, RBAC, Org Isolation & Signed URLs | Complete | `app/core/security.py`, `app/api/deps.py`, `auth`, `organizations`, `soc`, `storage` |
@@ -33,7 +32,7 @@
 - **Backend Tests & Lint (`backend/`):** `pytest` (`7 passed` across `test_health.py` & `test_auth_rbac.py`), `ruff check .` (`All checks passed!`).
 - **Frontend Checks (`frontend/`):** `npm run format:check`, `npm run lint` (`0` errors, `0` warnings), `npm run typecheck`, and `npm run build` (`31` pages + `ƒ Proxy`) all exited `0`.
 - **Browser Testing (`http://localhost:3002`):** Verified `/dashboard` unauthenticated redirect to `/login?next=%2Fdashboard`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/verify-email`, Demo Mode entry/sign-out, and `/dashboard/{settings,users,evidence,reports}` with zero JS/React console errors.
-- **Remote Supabase Connectivity Note:** During verification, `SUPABASE_URL/auth/v1/health` returned HTTP `200`, while direct `db.<ref>.supabase.co:5432` was unreachable from this IPv4 environment. Apply `supabase/migrations/0001..0003` + `seed.sql` in Supabase SQL Editor and use the IPv4 Session Pooler URI in `backend/.env` when connecting live PostgreSQL (see [docs/SUPABASE_SETUP.md](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/docs/SUPABASE_SETUP.md)).
+- **Remote Supabase Connectivity Note:** During verification, `SUPABASE_URL/auth/v1/health` returned HTTP `200`, while direct `db.<ref>.supabase.co:5432` was unreachable from this IPv4 environment. Apply `supabase/migrations/001`–`006` + `seed.sql` in Supabase SQL Editor and use the IPv4 Session Pooler URI in `backend/.env` when connecting live PostgreSQL (see [docs/SUPABASE_SETUP.md](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/docs/SUPABASE_SETUP.md)).
 
 ---
 

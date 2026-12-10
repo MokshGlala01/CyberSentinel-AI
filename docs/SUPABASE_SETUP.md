@@ -27,9 +27,12 @@ Configure these keys in your local **gitignored** files (`frontend/.env.local` a
 ### Option A — Supabase Dashboard SQL Editor (Manual Setup)
 1. Open your Supabase Dashboard -> **SQL Editor**.
 2. Execute the migrations in exact order:
-   1. [0001_initial_schema.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/0001_initial_schema.sql)
-   2. [0002_rls_and_security.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/0002_rls_and_security.sql)
-   3. [0003_storage_and_realtime.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/0003_storage_and_realtime.sql)
+   1. [001_initial_schema.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/001_initial_schema.sql)
+   2. [002_security_events.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/002_security_events.sql)
+   3. [003_incident_management.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/003_incident_management.sql)
+   4. [004_digital_forensics.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/004_digital_forensics.sql)
+   5. [005_ml_and_intelligence.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/005_ml_and_intelligence.sql)
+   6. [006_security_policies.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/006_security_policies.sql)
 3. Optionally execute [seed.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/seed.sql) to populate two isolated sample organizations (`Sentinel Defense Labs` and `Aegis Cloud Corp`).
 
 ### Option B — Supabase CLI

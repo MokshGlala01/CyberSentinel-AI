@@ -1,5 +1,5 @@
 -- ==============================================================================
--- CyberSentinel AI - Phase 3 Row Level Security, RBAC & Anti-Escalation
+-- CyberSentinel AI - 006 Security Policies, RLS, Storage & Realtime
 -- ==============================================================================
 
 -- 1. Automatic Profile Creation on Supabase Auth Signup
@@ -29,27 +29,7 @@ CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 2. Immutable Audit & Chain-of-Custody Protection
-CREATE OR REPLACE FUNCTION public.prevent_immutable_modification()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-AS $$
-BEGIN
-    RAISE EXCEPTION 'Records in % are immutable and cannot be modified or deleted.', TG_TABLE_NAME;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS trg_audit_logs_immutable ON public.audit_logs;
-CREATE TRIGGER trg_audit_logs_immutable
-    BEFORE UPDATE OR DELETE ON public.audit_logs
-    FOR EACH ROW EXECUTE FUNCTION public.prevent_immutable_modification();
-
-DROP TRIGGER IF EXISTS trg_chain_of_custody_immutable ON public.chain_of_custody;
-CREATE TRIGGER trg_chain_of_custody_immutable
-    BEFORE UPDATE OR DELETE ON public.chain_of_custody
-    FOR EACH ROW EXECUTE FUNCTION public.prevent_immutable_modification();
-
--- 3. Multi-Tenant RBAC Helper Functions
+-- 2. Multi-Tenant RBAC Helper Functions
 CREATE OR REPLACE FUNCTION public.is_org_member(p_org_id UUID)
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -101,7 +81,7 @@ AS $$
     SELECT public.has_org_role(p_org_id, ARRAY['administrator', 'soc_analyst']);
 $$;
 
--- 4. Enable Row Level Security Across All 25 Tables
+-- 3. Enable Row Level Security Across All 25 Tables
 ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.organization_members ENABLE ROW LEVEL SECURITY;
@@ -128,7 +108,7 @@ ALTER TABLE public.report_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.integration_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
--- 5. Organizations Policies
+-- 4. Organizations & Profiles Policies
 DROP POLICY IF EXISTS org_select_member ON public.organizations;
 CREATE POLICY org_select_member ON public.organizations
     FOR SELECT USING (public.is_org_member(id));
@@ -138,7 +118,6 @@ CREATE POLICY org_update_admin ON public.organizations
     FOR UPDATE USING (public.is_org_admin(id))
     WITH CHECK (public.is_org_admin(id));
 
--- 6. Profiles Policies (Users view co-members; update ONLY own non-privilege fields)
 DROP POLICY IF EXISTS profiles_select_self_or_comember ON public.profiles;
 CREATE POLICY profiles_select_self_or_comember ON public.profiles
     FOR SELECT USING (
@@ -163,7 +142,7 @@ CREATE POLICY profiles_update_self ON public.profiles
         )
     );
 
--- 7. Organization Members Policies (Admin-only mutations prevent privilege escalation)
+-- 5. Organization Members Policies (Admin-only mutations prevent privilege escalation)
 DROP POLICY IF EXISTS org_members_select_member ON public.organization_members;
 CREATE POLICY org_members_select_member ON public.organization_members
     FOR SELECT USING (public.is_org_member(organization_id));
@@ -181,7 +160,7 @@ DROP POLICY IF EXISTS org_members_delete_admin ON public.organization_members;
 CREATE POLICY org_members_delete_admin ON public.organization_members
     FOR DELETE USING (public.is_org_admin(organization_id));
 
--- 8. Admin-Managed Tables (assets, agents, correlation_rules, ml_models, automation_workflows, integration_settings)
+-- 6. Admin-Managed Tables
 DROP POLICY IF EXISTS assets_select ON public.assets;
 CREATE POLICY assets_select ON public.assets FOR SELECT USING (public.is_org_member(organization_id));
 DROP POLICY IF EXISTS assets_admin_write ON public.assets;
@@ -204,14 +183,6 @@ CREATE POLICY integration_settings_admin_write ON public.integration_settings FO
     USING (public.is_org_admin(organization_id))
     WITH CHECK (public.is_org_admin(organization_id));
 
-DROP POLICY IF EXISTS correlation_rules_select ON public.correlation_rules;
-CREATE POLICY correlation_rules_select ON public.correlation_rules
-    FOR SELECT USING (public.is_org_member(organization_id));
-DROP POLICY IF EXISTS correlation_rules_analyst_write ON public.correlation_rules;
-CREATE POLICY correlation_rules_analyst_write ON public.correlation_rules FOR ALL
-    USING (public.is_org_analyst(organization_id))
-    WITH CHECK (public.is_org_analyst(organization_id));
-
 DROP POLICY IF EXISTS ml_models_select ON public.ml_models;
 CREATE POLICY ml_models_select ON public.ml_models
     FOR SELECT USING (public.is_org_member(organization_id));
@@ -228,7 +199,15 @@ CREATE POLICY automation_workflows_admin_write ON public.automation_workflows FO
     USING (public.is_org_admin(organization_id))
     WITH CHECK (public.is_org_admin(organization_id));
 
--- 9. SOC Analyst Operational Tables (Read for all org members, Write for Admin + SOC Analyst)
+-- 7. SOC Analyst Operational Tables
+DROP POLICY IF EXISTS correlation_rules_select ON public.correlation_rules;
+CREATE POLICY correlation_rules_select ON public.correlation_rules
+    FOR SELECT USING (public.is_org_member(organization_id));
+DROP POLICY IF EXISTS correlation_rules_analyst_write ON public.correlation_rules;
+CREATE POLICY correlation_rules_analyst_write ON public.correlation_rules FOR ALL
+    USING (public.is_org_analyst(organization_id))
+    WITH CHECK (public.is_org_analyst(organization_id));
+
 DROP POLICY IF EXISTS security_events_select ON public.security_events;
 CREATE POLICY security_events_select ON public.security_events
     FOR SELECT USING (public.is_org_member(organization_id));
@@ -334,7 +313,7 @@ CREATE POLICY report_records_analyst_write ON public.report_records FOR ALL
     USING (public.is_org_analyst(organization_id))
     WITH CHECK (public.is_org_analyst(organization_id));
 
--- 10. Notifications (Scoped to organization and recipient)
+-- 8. Notifications & Audit Logs
 DROP POLICY IF EXISTS notifications_select_recipient ON public.notifications;
 CREATE POLICY notifications_select_recipient ON public.notifications
     FOR SELECT USING (
@@ -352,7 +331,6 @@ CREATE POLICY notifications_update_recipient ON public.notifications
         AND recipient_id = auth.uid()
     );
 
--- 11. Audit Logs (Read for Admin/Analyst in own org; Append-Only Insert; No Update/Delete)
 DROP POLICY IF EXISTS audit_logs_select_analyst_or_admin ON public.audit_logs;
 CREATE POLICY audit_logs_select_analyst_or_admin ON public.audit_logs
     FOR SELECT USING (public.is_org_analyst(organization_id));
@@ -363,3 +341,101 @@ CREATE POLICY audit_logs_insert_member ON public.audit_logs
         public.is_org_member(organization_id)
         AND (actor_id IS NULL OR actor_id = auth.uid())
     );
+
+-- 9. Private Storage Buckets & Policies
+INSERT INTO storage.buckets (id, name, public, file_size_limit)
+VALUES
+    ('evidence', 'evidence', FALSE, 104857600),
+    ('reports', 'reports', FALSE, 26214400)
+ON CONFLICT (id) DO UPDATE
+    SET public = FALSE,
+        file_size_limit = EXCLUDED.file_size_limit;
+
+CREATE OR REPLACE FUNCTION public.storage_org_uuid(obj_name TEXT)
+RETURNS UUID
+LANGUAGE plpgsql
+IMMUTABLE
+AS $$
+DECLARE
+    first_segment TEXT;
+BEGIN
+    first_segment := (storage.foldername(obj_name))[1];
+    IF first_segment IS NULL
+       OR first_segment !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN
+        RETURN NULL;
+    END IF;
+    RETURN first_segment::uuid;
+END;
+$$;
+
+DROP POLICY IF EXISTS evidence_bucket_read ON storage.objects;
+CREATE POLICY evidence_bucket_read ON storage.objects
+    FOR SELECT
+    TO authenticated
+    USING (
+        bucket_id = 'evidence'
+        AND public.is_org_member(public.storage_org_uuid(name))
+    );
+
+DROP POLICY IF EXISTS evidence_bucket_insert ON storage.objects;
+CREATE POLICY evidence_bucket_insert ON storage.objects
+    FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        bucket_id = 'evidence'
+        AND public.is_org_analyst(public.storage_org_uuid(name))
+    );
+
+DROP POLICY IF EXISTS evidence_bucket_delete ON storage.objects;
+CREATE POLICY evidence_bucket_delete ON storage.objects
+    FOR DELETE
+    TO authenticated
+    USING (
+        bucket_id = 'evidence'
+        AND public.is_org_admin(public.storage_org_uuid(name))
+    );
+
+DROP POLICY IF EXISTS reports_bucket_read ON storage.objects;
+CREATE POLICY reports_bucket_read ON storage.objects
+    FOR SELECT
+    TO authenticated
+    USING (
+        bucket_id = 'reports'
+        AND public.is_org_member(public.storage_org_uuid(name))
+    );
+
+DROP POLICY IF EXISTS reports_bucket_insert ON storage.objects;
+CREATE POLICY reports_bucket_insert ON storage.objects
+    FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        bucket_id = 'reports'
+        AND public.is_org_analyst(public.storage_org_uuid(name))
+    );
+
+-- 10. Enable Supabase Realtime on Live SOC Tables
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+        BEGIN
+            ALTER PUBLICATION supabase_realtime ADD TABLE public.alerts;
+        EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
+        BEGIN
+            ALTER PUBLICATION supabase_realtime ADD TABLE public.incidents;
+        EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
+        BEGIN
+            ALTER PUBLICATION supabase_realtime ADD TABLE public.security_events;
+        EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
+        BEGIN
+            ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
+        EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
+        BEGIN
+            ALTER PUBLICATION supabase_realtime ADD TABLE public.scan_jobs;
+        EXCEPTION WHEN duplicate_object THEN NULL;
+        END;
+    END IF;
+END $$;
