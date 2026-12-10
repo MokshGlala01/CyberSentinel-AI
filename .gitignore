@@ -1,0 +1,86 @@
+# ==============================================================================
+# CyberSentinel AI - Root .gitignore
+# ==============================================================================
+
+# Environment & Secrets (NEVER commit secrets, keys, or certs)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+secrets/
+credentials*.json
+service-account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node.js / Next.js
+node_modules/
+frontend/.next/
+.next/
+out/
+frontend/out/
+frontend/build/
+.turbo/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+*.tsbuildinfo
+next-env.d.ts
+
+# Databases & Local Storage
+*.db
+*.sqlite
+*.sqlite3
+postgres-data/
+supabase/.temp/
+supabase/.branches/
+
+# ML Artifacts & Raw Datasets
+ml/artifacts/*.pkl
+ml/artifacts/*.joblib
+ml/artifacts/*.onnx
+ml/data/raw/
+ml/data/processed/
+*.pcap
+*.pcapng
+
+# Security Lab Outputs & Scan Reports
+security-lab/reports/*.json
+security-lab/reports/*.xml
+security-lab/reports/*.html
+security-lab/logs/
+
+# Logs & OS Artifacts
+logs/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
