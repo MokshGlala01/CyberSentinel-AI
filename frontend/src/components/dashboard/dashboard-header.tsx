@@ -1,0 +1,244 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  Activity,
+  Bell,
+  CheckCheck,
+  FlaskConical,
+  LogOut,
+  Search,
+  Settings,
+  Shield,
+  User,
+  Users,
+} from "lucide-react";
+import { toast } from "sonner";
+
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { probeBackendHealth } from "@/lib/api";
+import { DASHBOARD_NAV_ITEMS } from "@/lib/navigation";
+
+interface DashboardHeaderProps {
+  onOpenCommandPalette: () => void;
+}
+
+const DEMO_NOTIFICATIONS = [
+  {
+    id: "N-1",
+    title: "Critical SSH Brute Force Detected (Demo)",
+    detail: "prod-auth-01 · ML Score 0.94 · 4m ago",
+  },
+  {
+    id: "N-2",
+    title: "Endpoint fin-ws-019 Isolated (Demo)",
+    detail: "n8n SOAR Playbook PB-02 executed · 12m ago",
+  },
+  {
+    id: "N-3",
+    title: "OWASP ZAP Baseline Scan Complete (Demo)",
+    detail: "portal-staging · 6 findings recorded",
+  },
+];
+
+export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [unreadCount, setUnreadCount] = useState(DEMO_NOTIFICATIONS.length);
+  const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">(
+    "checking"
+  );
+
+  useEffect(() => {
+    let active = true;
+    void probeBackendHealth().then((result) => {
+      if (!active) return;
+      setApiStatus(result.ok ? "online" : "offline");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const currentItem =
+    DASHBOARD_NAV_ITEMS.find((item) => item.href === pathname) ?? DASHBOARD_NAV_ITEMS[0];
+
+  return (
+    <header className="border-border bg-background/85 sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+        <SidebarTrigger aria-label="Toggle dashboard sidebar" className="shrink-0" />
+        <div className="bg-border hidden h-5 w-px sm:block" />
+        <div className="min-w-0 flex-1">
+          <h1 className="font-heading truncate text-sm font-semibold sm:text-base">
+            {currentItem.title}
+          </h1>
+          <p className="text-muted-foreground hidden truncate text-xs lg:block">
+            {currentItem.description}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        {/* Global Search / Command Palette */}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onOpenCommandPalette}
+          className="text-muted-foreground gap-2"
+        >
+          <Search className="size-3.5" />
+          <span className="hidden md:inline">Search SOC...</span>
+          <kbd className="border-border bg-muted hidden rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block">
+            Ctrl+K
+          </kbd>
+        </Button>
+
+        {/* Demo Mode Indicator */}
+        <Badge
+          variant="warning"
+          className="hidden gap-1 font-mono text-[10px] xl:inline-flex"
+        >
+          <FlaskConical className="size-3" />
+          DEMO MODE
+        </Badge>
+
+        {/* Live FastAPI Health Pill */}
+        <Link href="/dashboard/integrations" className="hidden md:inline-flex">
+          <Badge
+            variant={
+              apiStatus === "online"
+                ? "success"
+                : apiStatus === "checking"
+                  ? "secondary"
+                  : "outline"
+            }
+            className="gap-1 font-mono text-[10px]"
+          >
+            <Activity className="size-3" />
+            API:{" "}
+            {apiStatus === "online"
+              ? "Connected"
+              : apiStatus === "checking"
+                ? "..."
+                : "Standby"}
+          </Badge>
+        </Link>
+
+        <ThemeToggle />
+
+        {/* Notifications Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              className="relative"
+              aria-label="Open notifications"
+            >
+              <Bell className="size-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-[#EF4444] text-[10px] font-bold text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-80">
+            <DropdownMenuLabel className="flex items-center justify-between">
+              <span>SOC Notifications (Demo)</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setUnreadCount(0);
+                  toast.success("All notifications marked as read");
+                }}
+                className="text-primary inline-flex items-center gap-1 text-[11px] font-normal hover:underline"
+              >
+                <CheckCheck className="size-3" />
+                Mark read
+              </button>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {DEMO_NOTIFICATIONS.map((item) => (
+              <DropdownMenuItem
+                key={item.id}
+                onClick={() => router.push("/dashboard/alerts")}
+                className="flex flex-col items-start gap-0.5 py-2.5"
+              >
+                <span className="text-xs font-medium">{item.title}</span>
+                <span className="text-muted-foreground font-mono text-[11px]">
+                  {item.detail}
+                </span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* Operator Profile Menu */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              aria-label="Open profile menu"
+            >
+              <span className="flex size-5 items-center justify-center rounded-full bg-[#00D9FF]/20 text-[#00D9FF]">
+                <User className="size-3.5" />
+              </span>
+              <span className="hidden text-xs font-medium sm:inline">A. Sharma</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>
+              <p className="text-xs font-semibold">Aarav Sharma (Demo)</p>
+              <p className="text-muted-foreground font-mono text-[11px] font-normal">
+                Role: SOC Admin
+              </p>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => router.push("/dashboard/users")}>
+              <Users className="size-4" />
+              Users & RBAC
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push("/dashboard/settings")}>
+              <Settings className="size-4" />
+              Console Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push("/demo")}>
+              <Shield className="size-4" />
+              API Health Diagnostics
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => {
+                toast.info("Signed out of Demo SOC session");
+                router.push("/login");
+              }}
+              className="text-destructive focus:text-destructive"
+            >
+              <LogOut className="size-4" />
+              Sign Out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}

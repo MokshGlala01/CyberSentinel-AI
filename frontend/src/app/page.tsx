@@ -1,5 +1,5 @@
-import { SystemHealthConsole } from "@/components/system-health-console";
+import { LandingPageClient } from "@/components/landing/landing-page-client";
 
 export default function HomePage() {
-  return <SystemHealthConsole />;
+  return <LandingPageClient />;
 }

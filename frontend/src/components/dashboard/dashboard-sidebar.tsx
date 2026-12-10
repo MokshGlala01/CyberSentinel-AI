@@ -1,0 +1,98 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { FlaskConical } from "lucide-react";
+
+import { CyberSentinelLogo } from "@/components/brand/cybersentinel-logo";
+import { Badge } from "@/components/ui/badge";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+} from "@/components/ui/sidebar";
+import { DASHBOARD_NAV_ITEMS, NAV_GROUPS } from "@/lib/navigation";
+
+export function DashboardSidebar() {
+  const pathname = usePathname();
+
+  return (
+    <Sidebar collapsible="icon" variant="sidebar">
+      <SidebarHeader className="border-sidebar-border border-b py-3">
+        <div className="flex items-center justify-between px-1">
+          <CyberSentinelLogo
+            href="/dashboard"
+            size={30}
+            showWordmark={true}
+            className="group-data-[collapsible=icon]:[&>span:last-child]:hidden"
+          />
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent>
+        <nav aria-label="SOC Dashboard Navigation">
+          {NAV_GROUPS.map((group) => {
+            const items = DASHBOARD_NAV_ITEMS.filter((item) => item.group === group);
+            return (
+              <SidebarGroup key={group}>
+                <SidebarGroupLabel className="font-mono text-[10px] tracking-wider uppercase">
+                  {group}
+                </SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = pathname === item.href;
+                      return (
+                        <SidebarMenuItem key={item.href}>
+                          <SidebarMenuButton
+                            asChild
+                            isActive={isActive}
+                            tooltip={item.title}
+                          >
+                            <Link href={item.href}>
+                              <Icon />
+                              <span>{item.title}</span>
+                            </Link>
+                          </SidebarMenuButton>
+                          {item.badge && (
+                            <SidebarMenuBadge className="font-mono text-[10px]">
+                              {item.badge}
+                            </SidebarMenuBadge>
+                          )}
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            );
+          })}
+        </nav>
+      </SidebarContent>
+
+      <SidebarFooter className="border-sidebar-border border-t p-3 group-data-[collapsible=icon]:hidden">
+        <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2">
+          <div className="flex items-center gap-2 text-xs text-amber-500">
+            <FlaskConical className="size-3.5 shrink-0" />
+            <span className="font-medium">Demo Mode</span>
+          </div>
+          <Badge variant="warning" className="font-mono text-[10px]">
+            Ph. 2
+          </Badge>
+        </div>
+      </SidebarFooter>
+
+      <SidebarRail />
+    </Sidebar>
+  );
+}
