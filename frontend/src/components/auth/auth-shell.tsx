@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, FlaskConical } from "lucide-react";
+import { ArrowLeft, FlaskConical, ShieldCheck } from "lucide-react";
 
+import { useAuth } from "@/components/auth/auth-context";
 import { CyberSentinelLogo } from "@/components/brand/cybersentinel-logo";
 import { CyberBackdrop } from "@/components/landing/cyber-backdrop";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -15,6 +18,8 @@ interface AuthShellProps {
 }
 
 export function AuthShell({ title, subtitle, children }: AuthShellProps) {
+  const { isSupabaseEnabled } = useAuth();
+
   return (
     <div className="relative flex min-h-screen flex-col justify-between px-4 py-6 sm:px-6">
       <CyberBackdrop />
@@ -36,13 +41,23 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
           <p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
         </div>
 
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
-          <FlaskConical className="size-3.5 shrink-0" />
-          <span>Demo Auth UI (Supabase Auth activates in Phase 3)</span>
-          <Badge variant="warning" className="font-mono text-[10px]">
-            DEMO
-          </Badge>
-        </div>
+        {isSupabaseEnabled ? (
+          <div className="flex items-center justify-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-500">
+            <ShieldCheck className="size-3.5 shrink-0" />
+            <span>Supabase Auth Connected · Demo Mode also available</span>
+            <Badge variant="success" className="font-mono text-[10px]">
+              AUTH
+            </Badge>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
+            <FlaskConical className="size-3.5 shrink-0" />
+            <span>Supabase env keys unset · Running in Demo Auth Mode</span>
+            <Badge variant="warning" className="font-mono text-[10px]">
+              DEMO
+            </Badge>
+          </div>
+        )}
 
         {children}
       </main>

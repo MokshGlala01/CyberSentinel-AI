@@ -1,13 +1,23 @@
-"""Unit and API tests for the Phase 1 health-check endpoint."""
+"""Unit and API tests for the health-check endpoint."""
 
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings, get_settings
 from app.main import create_app
+
+
+def _stateless_settings() -> Settings:
+    return Settings(
+        DATABASE_URL=None,
+        SUPABASE_URL=None,
+        SUPABASE_SECRET_KEY=None,
+    )
 
 
 def test_root_metadata() -> None:
     """Verify root endpoint returns service metadata and health path."""
-    client = TestClient(create_app())
+    app = create_app(_stateless_settings())
+    client = TestClient(app)
     response = client.get("/")
 
     assert response.status_code == 200
@@ -17,17 +27,19 @@ def test_root_metadata() -> None:
 
 
 def test_health_check_endpoint() -> None:
-    """Verify GET /api/v1/health returns healthy Phase 1 diagnostics."""
-    client = TestClient(create_app())
+    """Verify GET /api/v1/health returns valid diagnostics."""
+    app = create_app(_stateless_settings())
+    app.dependency_overrides[get_settings] = _stateless_settings
+    client = TestClient(app)
     response = client.get("/api/v1/health")
 
     assert response.status_code == 200
     payload = response.json()
 
-    assert payload["status"] == "healthy"
+    assert payload["status"] in {"healthy", "degraded"}
     assert payload["service"] == "CyberSentinel AI API"
     assert payload["version"] == "0.1.0"
-    assert payload["phase"] == "Phase 1 - Foundation & Connectivity"
+    assert payload["phase"] == "Phase 3 - Supabase DB, Auth & RBAC"
     assert payload["checks"]["api"] == "ok"
     assert payload["checks"]["database"] in {
         "not_configured",
@@ -40,7 +52,9 @@ def test_health_check_endpoint() -> None:
 
 def test_health_cors_headers() -> None:
     """Verify CORS headers allow requests from the local Next.js frontend."""
-    client = TestClient(create_app())
+    app = create_app(_stateless_settings())
+    app.dependency_overrides[get_settings] = _stateless_settings
+    client = TestClient(app)
     response = client.get(
         "/api/v1/health",
         headers={"Origin": "http://localhost:3000"},

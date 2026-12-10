@@ -3,6 +3,7 @@
 import { FileBarChart2, FileDown } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAuth } from "@/components/auth/auth-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,10 +13,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { requestStorageSignedUrl } from "@/lib/api";
 
 const REPORT_TEMPLATES = [
   {
     id: "RPT-01",
+    fileName: "executive-posture-summary.pdf",
     title: "Executive SOC Posture Summary",
     framework: "NIST CSF 2.0",
     period: "Last 30 Days (Demo)",
@@ -23,6 +26,7 @@ const REPORT_TEMPLATES = [
   },
   {
     id: "RPT-02",
+    fileName: "incident-custody-inc-2026-041.pdf",
     title: "Incident & Forensic Chain of Custody",
     framework: "ISO/IEC 27037",
     period: "INC-2026-041",
@@ -30,6 +34,7 @@ const REPORT_TEMPLATES = [
   },
   {
     id: "RPT-03",
+    fileName: "vulnerability-dast-digest.pdf",
     title: "Vulnerability & DAST Assessment Digest",
     framework: "OWASP ASVS + CVSS v3",
     period: "Weekly Scan (Demo)",
@@ -38,12 +43,46 @@ const REPORT_TEMPLATES = [
 ];
 
 export default function ReportsPage() {
+  const { accessToken, activeOrgId, isDemoMode } = useAuth();
+
+  const handleDownloadReport = async (id: string, fileName: string) => {
+    if (isDemoMode || !accessToken || !activeOrgId) {
+      toast.info(`Report ${id} preview generated (Demo Mode)`, {
+        description:
+          "Private `reports` bucket issues 300s signed URLs via POST /api/v1/storage/signed-url when authenticated.",
+      });
+      return;
+    }
+
+    const res = await requestStorageSignedUrl(
+      accessToken,
+      {
+        bucket: "reports",
+        object_path: fileName,
+        action: "download",
+      },
+      activeOrgId
+    );
+
+    if (!res.ok || !res.data) {
+      toast.error("Unable to sign report download URL", { description: res.error });
+      return;
+    }
+
+    toast.success(`Issued ${res.data.expires_in_seconds}s signed report URL`, {
+      description: res.data.scoped_path,
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-heading text-xl font-bold">Security & Compliance Reports</h2>
+        <h2 className="font-heading text-xl font-bold">
+          Security &amp; Compliance Reports
+        </h2>
         <p className="text-muted-foreground text-xs">
-          Generate executive posture summaries and forensic exports (Phase 2 Demo UI).
+          Generate executive posture summaries and retrieve short-lived signed downloads
+          from the private `reports` bucket.
         </p>
       </div>
 
@@ -68,14 +107,10 @@ export default function ReportsPage() {
                 size="sm"
                 variant="outline"
                 className="w-full"
-                onClick={() =>
-                  toast.info(`Report ${rpt.id} preview generated (Demo)`, {
-                    description: "PDF/CSV backend export connects in Phase 4.",
-                  })
-                }
+                onClick={() => void handleDownloadReport(rpt.id, rpt.fileName)}
               >
                 <FileDown className="size-4" />
-                Generate Preview (Demo)
+                Signed Download / Preview
               </Button>
             </CardContent>
           </Card>

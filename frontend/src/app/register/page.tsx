@@ -2,22 +2,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { UserPlus } from "lucide-react";
+import { ShieldCheck, UserPlus } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { useAuth } from "@/components/auth/auth-context";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const registerSchema = z
   .object({
     fullName: z.string().min(2, "Full name is required"),
     email: z.string().email("Enter a valid work email"),
-    role: z.enum(["soc_analyst", "incident_responder", "admin", "viewer"]),
     password: z.string().min(8, "Minimum 8 characters required"),
     confirmPassword: z.string().min(8, "Confirm your password"),
   })
@@ -30,29 +32,67 @@ type RegisterValues = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { isSupabaseEnabled, enterDemoMode } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
 
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
       fullName: "",
       email: "",
-      role: "soc_analyst",
       password: "",
       confirmPassword: "",
     },
   });
 
-  const onSubmit = (values: RegisterValues) => {
-    toast.success("Demo operator profile created", {
-      description: `Role "${values.role}" preview initialized for ${values.email}`,
+  const onSubmit = async (values: RegisterValues) => {
+    const supabase = createSupabaseBrowserClient();
+
+    if (!supabase || !isSupabaseEnabled) {
+      enterDemoMode();
+      toast.success("Demo operator profile created", {
+        description: `Demo preview initialized for ${values.email}`,
+      });
+      router.push("/dashboard");
+      return;
+    }
+
+    setSubmitting(true);
+    const { data, error } = await supabase.auth.signUp({
+      email: values.email.trim(),
+      password: values.password,
+      options: {
+        data: {
+          full_name: values.fullName.trim(),
+        },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
     });
-    router.push("/dashboard");
+    setSubmitting(false);
+
+    if (error) {
+      toast.error("Registration failed", {
+        description: error.message,
+      });
+      return;
+    }
+
+    if (data.session) {
+      toast.success("Account created and signed in");
+      router.push("/dashboard");
+      return;
+    }
+
+    toast.success("Registration submitted", {
+      description: "Check your email to verify your account.",
+    });
+    router.push(`/auth/verify-email?email=${encodeURIComponent(values.email.trim())}`);
   };
 
   return (
     <AuthShell
       title="Register SOC Operator"
-      subtitle="Provision role-scoped access for Phase 2 UI evaluation"
+      subtitle="New accounts start with least-privilege access assigned by an Administrator"
     >
       <Card className="glass-panel">
         <CardContent className="pt-6">
@@ -80,7 +120,7 @@ export default function RegisterPage() {
               <Input
                 id="reg-email"
                 type="email"
-                placeholder="m.patel@cybersentinel.demo"
+                placeholder="m.patel@organization.com"
                 {...form.register("email")}
               />
               {form.formState.errors.email && (
@@ -90,20 +130,12 @@ export default function RegisterPage() {
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="reg-role" className="text-xs font-medium">
-                RBAC Role
-              </label>
-              <select
-                id="reg-role"
-                className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border px-3 text-sm outline-none focus-visible:ring-[3px]"
-                {...form.register("role")}
-              >
-                <option value="soc_analyst">SOC Analyst</option>
-                <option value="incident_responder">Incident Responder</option>
-                <option value="admin">Security Admin</option>
-                <option value="viewer">Executive Viewer</option>
-              </select>
+            <div className="border-border bg-background/70 text-muted-foreground flex items-center gap-2 rounded-lg border px-3 py-2 text-xs">
+              <ShieldCheck className="text-primary size-4 shrink-0" />
+              <span>
+                Organization membership &amp; RBAC role (`Administrator`, `SOC Analyst`,
+                `Viewer`) are provisioned server-side to prevent privilege escalation.
+              </span>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -144,10 +176,11 @@ export default function RegisterPage() {
 
             <Button
               type="submit"
+              disabled={submitting}
               className="w-full bg-[#00D9FF] text-[#070B14] hover:bg-[#00D9FF]/90"
             >
               <UserPlus className="size-4" />
-              Create Demo Operator Account
+              {submitting ? "Creating Account..." : "Create Operator Account"}
             </Button>
           </form>
 

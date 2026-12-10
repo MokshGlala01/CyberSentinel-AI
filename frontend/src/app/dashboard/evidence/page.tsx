@@ -1,8 +1,10 @@
 "use client";
 
-import { CheckCircle2, Copy, FolderLock } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, Copy, FolderLock, Link2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAuth } from "@/components/auth/auth-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,8 +15,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DEMO_EVIDENCE } from "@/data/demo-soc-data";
+import { requestStorageSignedUrl } from "@/lib/api";
 
 export default function EvidencePage() {
+  const { accessToken, activeOrgId, isDemoMode } = useAuth();
+  const [signingId, setSigningId] = useState<string | null>(null);
+
   const copyHash = (sha256: string) => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       void navigator.clipboard.writeText(sha256);
@@ -22,13 +28,43 @@ export default function EvidencePage() {
     toast.success("SHA-256 digest copied to clipboard");
   };
 
+  const handleSignedUrl = async (id: string, incidentId: string, fileName: string) => {
+    if (isDemoMode || !accessToken || !activeOrgId) {
+      toast.info("Signed URL preview (Demo Mode)", {
+        description: `Private bucket 'evidence' issues 300s signed URLs via POST /api/v1/storage/signed-url when authenticated.`,
+      });
+      return;
+    }
+
+    setSigningId(id);
+    const res = await requestStorageSignedUrl(
+      accessToken,
+      {
+        bucket: "evidence",
+        object_path: `${incidentId}/${fileName}`,
+        action: "download",
+      },
+      activeOrgId
+    );
+    setSigningId(null);
+
+    if (!res.ok || !res.data) {
+      toast.error("Unable to issue signed URL", { description: res.error });
+      return;
+    }
+
+    toast.success(`Issued ${res.data.expires_in_seconds}s signed URL`, {
+      description: res.data.scoped_path,
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="font-heading text-xl font-bold">Digital Evidence Vault</h2>
         <p className="text-muted-foreground text-xs">
-          Cryptographic integrity verification and chain-of-custody records (Phase 2 Demo
-          UI; Supabase Storage vault activates in Phase 4).
+          Private `evidence` bucket with short-lived signed URLs, SHA-256 verification,
+          and immutable chain-of-custody records.
         </p>
       </div>
 
@@ -55,10 +91,23 @@ export default function EvidencePage() {
                   </CardDescription>
                 </div>
               </div>
-              <Button size="xs" variant="outline" onClick={() => copyHash(item.sha256)}>
-                <Copy className="size-3.5" />
-                Copy SHA-256
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={signingId === item.id}
+                  onClick={() =>
+                    void handleSignedUrl(item.id, item.incidentId, item.name)
+                  }
+                >
+                  <Link2 className="size-3.5" />
+                  {signingId === item.id ? "Signing..." : "Signed URL"}
+                </Button>
+                <Button size="xs" variant="outline" onClick={() => copyHash(item.sha256)}>
+                  <Copy className="size-3.5" />
+                  Copy SHA-256
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="border-border bg-background/70 text-muted-foreground truncate rounded-md border px-3 py-2 font-mono text-xs">

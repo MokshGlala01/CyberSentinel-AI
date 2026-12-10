@@ -8,10 +8,12 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { useAuth } from "@/components/auth/auth-context";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const recoverySchema = z.object({
   email: z.string().email("Enter a valid operator email"),
@@ -20,17 +22,38 @@ const recoverySchema = z.object({
 type RecoveryValues = z.infer<typeof recoverySchema>;
 
 export default function ForgotPasswordPage() {
+  const { isSupabaseEnabled } = useAuth();
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const form = useForm<RecoveryValues>({
     resolver: zodResolver(recoverySchema),
     defaultValues: { email: "" },
   });
 
-  const onSubmit = (values: RecoveryValues) => {
-    setSubmittedEmail(values.email);
-    toast.success("Password recovery preview triggered", {
-      description: "Supabase email reset links will be sent in Phase 3.",
+  const onSubmit = async (values: RecoveryValues) => {
+    const supabase = createSupabaseBrowserClient();
+
+    if (!supabase || !isSupabaseEnabled) {
+      setSubmittedEmail(values.email);
+      toast.success("Password recovery preview triggered (Demo Mode)");
+      return;
+    }
+
+    setSubmitting(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(values.email.trim(), {
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+    });
+    setSubmitting(false);
+
+    if (error) {
+      toast.error("Unable to send reset link", { description: error.message });
+      return;
+    }
+
+    setSubmittedEmail(values.email.trim());
+    toast.success("Password reset link dispatched", {
+      description: `Check ${values.email} for recovery instructions.`,
     });
   };
 
@@ -46,10 +69,11 @@ export default function ForgotPasswordPage() {
               <div className="mx-auto flex size-12 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-500">
                 <CheckCircle2 className="size-6" />
               </div>
-              <p className="text-sm font-medium">Recovery request recorded (Demo)</p>
+              <p className="text-sm font-medium">Recovery request sent</p>
               <p className="text-muted-foreground text-xs">
-                In Phase 3, a Supabase Auth reset link will be dispatched to{" "}
-                <span className="text-foreground font-mono">{submittedEmail}</span>.
+                If an account exists for{" "}
+                <span className="text-foreground font-mono">{submittedEmail}</span>, a
+                password reset link has been issued.
               </p>
               <Button variant="outline" className="w-full" asChild>
                 <Link href="/login">Return to Sign In</Link>
@@ -64,7 +88,7 @@ export default function ForgotPasswordPage() {
                 <Input
                   id="recovery-email"
                   type="email"
-                  placeholder="analyst@cybersentinel.demo"
+                  placeholder="analyst@organization.com"
                   {...form.register("email")}
                 />
                 {form.formState.errors.email && (
@@ -76,10 +100,11 @@ export default function ForgotPasswordPage() {
 
               <Button
                 type="submit"
+                disabled={submitting}
                 className="w-full bg-[#00D9FF] text-[#070B14] hover:bg-[#00D9FF]/90"
               >
                 <Mail className="size-4" />
-                Send Recovery Instructions
+                {submitting ? "Sending..." : "Send Recovery Instructions"}
               </Button>
 
               <p className="text-muted-foreground text-center text-xs">

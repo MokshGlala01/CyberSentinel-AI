@@ -4,15 +4,17 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, LogIn, Sparkles } from "lucide-react";
+import { Eye, EyeOff, FlaskConical, LogIn } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { useAuth } from "@/components/auth/auth-context";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid operator email"),
@@ -23,7 +25,9 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
+  const { isSupabaseEnabled, enterDemoMode, refreshAuth } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -33,17 +37,54 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = (values: LoginValues) => {
-    toast.success("Signed in to Demo SOC Session", {
-      description: `Authenticated preview as ${values.email}`,
-    });
-    router.push("/dashboard");
+  const getNextRedirect = (): string => {
+    if (typeof window === "undefined") return "/dashboard";
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    if (nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")) {
+      return nextParam;
+    }
+    return "/dashboard";
   };
 
-  const fillDemoUser = () => {
-    form.setValue("email", "analyst@cybersentinel.demo", { shouldValidate: true });
-    form.setValue("password", "DemoAnalyst#2026", { shouldValidate: true });
-    toast.info("Demo analyst credentials populated");
+  const onSubmit = async (values: LoginValues) => {
+    const supabase = createSupabaseBrowserClient();
+
+    if (!supabase || !isSupabaseEnabled) {
+      enterDemoMode();
+      toast.success("Signed in to Demo SOC Session", {
+        description: `Demo preview as ${values.email}`,
+      });
+      router.push(getNextRedirect());
+      return;
+    }
+
+    setSubmitting(true);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: values.email.trim(),
+      password: values.password,
+    });
+    setSubmitting(false);
+
+    if (error) {
+      toast.error("Authentication failed", {
+        description: error.message,
+      });
+      return;
+    }
+
+    await refreshAuth();
+    toast.success("Signed in via Supabase Auth", {
+      description: `Authenticated as ${data.user?.email ?? values.email}`,
+    });
+    router.push(getNextRedirect());
+  };
+
+  const handleEnterDemo = () => {
+    enterDemoMode();
+    toast.info("Entered Demo Mode", {
+      description: "Viewing synthetic SOC telemetry without live user session.",
+    });
+    router.push("/dashboard");
   };
 
   return (
@@ -61,7 +102,7 @@ export default function LoginPage() {
               <Input
                 id="login-email"
                 type="email"
-                placeholder="analyst@cybersentinel.demo"
+                placeholder="analyst@organization.com"
                 {...form.register("email")}
               />
               {form.formState.errors.email && (
@@ -114,19 +155,20 @@ export default function LoginPage() {
             <div className="flex flex-col gap-2.5 pt-1">
               <Button
                 type="submit"
+                disabled={submitting}
                 className="w-full bg-[#00D9FF] text-[#070B14] hover:bg-[#00D9FF]/90"
               >
                 <LogIn className="size-4" />
-                Sign In to SOC Console
+                {submitting ? "Signing In..." : "Sign In to SOC Console"}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 className="w-full"
-                onClick={fillDemoUser}
+                onClick={handleEnterDemo}
               >
-                <Sparkles className="size-4 text-[#6366F1]" />
-                Use Demo Analyst Credentials
+                <FlaskConical className="size-4 text-amber-500" />
+                Continue in Demo Mode
               </Button>
             </div>
           </form>

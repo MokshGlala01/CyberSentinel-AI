@@ -1,10 +1,11 @@
 """Application settings loaded from environment variables."""
 
+import json
 from functools import lru_cache
-from typing import List
+from typing import Annotated, List
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
     PORT: int = 8000
     API_V1_PREFIX: str = "/api/v1"
 
-    CORS_ORIGINS: List[str] = Field(
+    CORS_ORIGINS: Annotated[List[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
             "http://127.0.0.1:3000",
@@ -36,16 +37,33 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str | None = None
     SUPABASE_URL: str | None = None
+    SUPABASE_PUBLISHABLE_KEY: str | None = None
     SUPABASE_ANON_KEY: str | None = None
+    SUPABASE_SECRET_KEY: str | None = None
     SUPABASE_SERVICE_ROLE_KEY: str | None = None
     SUPABASE_JWT_SECRET: str | None = None
+    SIGNED_URL_TTL_SECONDS: int = 300
+
+    @property
+    def effective_supabase_secret_key(self) -> str | None:
+        """Return the configured server-side Supabase secret key."""
+        return self.SUPABASE_SECRET_KEY or self.SUPABASE_SERVICE_ROLE_KEY
+
+    @property
+    def effective_supabase_publishable_key(self) -> str | None:
+        """Return the configured public Supabase publishable/anon key."""
+        return self.SUPABASE_PUBLISHABLE_KEY or self.SUPABASE_ANON_KEY
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | List[str]) -> List[str]:
-        """Accept either a comma-separated string or a list of origins."""
+        """Accept either a JSON array, comma-separated string, or list of origins."""
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
+            stripped = value.strip()
+            if stripped.startswith("["):
+                parsed = json.loads(stripped)
+                return [str(origin).strip() for origin in parsed if str(origin).strip()]
+            return [origin.strip() for origin in stripped.split(",") if origin.strip()]
         return value
 
 

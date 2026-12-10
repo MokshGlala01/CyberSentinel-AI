@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, ShieldCheck } from "lucide-react";
 
+import { useAuth } from "@/components/auth/auth-context";
 import { CyberSentinelLogo } from "@/components/brand/cybersentinel-logo";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -24,6 +25,8 @@ import { DASHBOARD_NAV_ITEMS, NAV_GROUPS } from "@/lib/navigation";
 
 export function DashboardSidebar() {
   const pathname = usePathname();
+  const { user, isDemoMode, activeRole, memberships, activeOrgId } = useAuth();
+  const activeOrg = memberships.find((m) => m.organization_id === activeOrgId);
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
@@ -81,15 +84,29 @@ export function DashboardSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-sidebar-border border-t p-3 group-data-[collapsible=icon]:hidden">
-        <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2">
-          <div className="flex items-center gap-2 text-xs text-amber-500">
-            <FlaskConical className="size-3.5 shrink-0" />
-            <span className="font-medium">Demo Mode</span>
+        {user && !isDemoMode ? (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2">
+            <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-500">
+              <ShieldCheck className="size-3.5 shrink-0" />
+              <span className="truncate font-medium">
+                {activeOrg?.organization_name ?? "Supabase Auth"}
+              </span>
+            </div>
+            <Badge variant="success" className="font-mono text-[10px] uppercase">
+              {activeRole ?? "auth"}
+            </Badge>
           </div>
-          <Badge variant="warning" className="font-mono text-[10px]">
-            Ph. 2
-          </Badge>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2">
+            <div className="flex items-center gap-2 text-xs text-amber-500">
+              <FlaskConical className="size-3.5 shrink-0" />
+              <span className="font-medium">Demo Mode</span>
+            </div>
+            <Badge variant="warning" className="font-mono text-[10px]">
+              Ph. 3
+            </Badge>
+          </div>
+        )}
       </SidebarFooter>
 
       <SidebarRail />

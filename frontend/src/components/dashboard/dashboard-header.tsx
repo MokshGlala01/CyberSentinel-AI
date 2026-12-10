@@ -6,9 +6,11 @@ import { useEffect, useState } from "react";
 import {
   Activity,
   Bell,
+  Building2,
   CheckCheck,
   FlaskConical,
   LogOut,
+  Radio,
   Search,
   Settings,
   Shield,
@@ -17,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAuth } from "@/components/auth/auth-context";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { useRealtimeSoc } from "@/hooks/use-realtime-soc";
 import { probeBackendHealth } from "@/lib/api";
 import { DASHBOARD_NAV_ITEMS } from "@/lib/navigation";
 
@@ -57,6 +61,18 @@ const DEMO_NOTIFICATIONS = [
 export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const {
+    user,
+    isDemoMode,
+    displayName,
+    displayEmail,
+    activeRole,
+    memberships,
+    activeOrgId,
+    switchOrganization,
+    signOut,
+  } = useAuth();
+  const realtime = useRealtimeSoc();
   const [unreadCount, setUnreadCount] = useState(DEMO_NOTIFICATIONS.length);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">(
     "checking"
@@ -75,6 +91,23 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
 
   const currentItem =
     DASHBOARD_NAV_ITEMS.find((item) => item.href === pathname) ?? DASHBOARD_NAV_ITEMS[0];
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast.info("Signed out of CyberSentinel AI session");
+    router.push("/login");
+  };
+
+  const roleLabel =
+    activeRole === "administrator"
+      ? "Administrator"
+      : activeRole === "soc_analyst"
+        ? "SOC Analyst"
+        : activeRole === "viewer"
+          ? "Viewer"
+          : isDemoMode
+            ? "Demo Operator"
+            : "Authenticated";
 
   return (
     <header className="border-border bg-background/85 sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
@@ -107,14 +140,24 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
           </kbd>
         </Button>
 
-        {/* Demo Mode Indicator */}
-        <Badge
-          variant="warning"
-          className="hidden gap-1 font-mono text-[10px] xl:inline-flex"
-        >
-          <FlaskConical className="size-3" />
-          DEMO MODE
-        </Badge>
+        {/* Demo Mode or Realtime Live Indicator */}
+        {isDemoMode || !user ? (
+          <Badge
+            variant="warning"
+            className="hidden gap-1 font-mono text-[10px] xl:inline-flex"
+          >
+            <FlaskConical className="size-3" />
+            DEMO MODE
+          </Badge>
+        ) : (
+          <Badge
+            variant={realtime.status === "subscribed" ? "success" : "default"}
+            className="hidden gap-1 font-mono text-[10px] xl:inline-flex"
+          >
+            <Radio className="size-3" />
+            {realtime.status === "subscribed" ? "Realtime: Live" : "Auth: Active"}
+          </Badge>
+        )}
 
         {/* Live FastAPI Health Pill */}
         <Link href="/dashboard/integrations" className="hidden md:inline-flex">
@@ -160,7 +203,7 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80">
             <DropdownMenuLabel className="flex items-center justify-between">
-              <span>SOC Notifications (Demo)</span>
+              <span>SOC Notifications {isDemoMode ? "(Demo)" : ""}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -202,24 +245,56 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
               <span className="flex size-5 items-center justify-center rounded-full bg-[#00D9FF]/20 text-[#00D9FF]">
                 <User className="size-3.5" />
               </span>
-              <span className="hidden text-xs font-medium sm:inline">A. Sharma</span>
+              <span className="hidden max-w-28 truncate text-xs font-medium sm:inline">
+                {displayName}
+              </span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-64">
             <DropdownMenuLabel>
-              <p className="text-xs font-semibold">Aarav Sharma (Demo)</p>
-              <p className="text-muted-foreground font-mono text-[11px] font-normal">
-                Role: SOC Admin
+              <p className="truncate text-xs font-semibold">{displayName}</p>
+              <p className="text-muted-foreground truncate font-mono text-[11px] font-normal">
+                {displayEmail}
               </p>
+              <Badge variant="purple" className="mt-1.5 font-mono text-[10px]">
+                Role: {roleLabel}
+              </Badge>
             </DropdownMenuLabel>
+
+            {memberships.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-muted-foreground text-[10px] tracking-wider uppercase">
+                  Organization
+                </DropdownMenuLabel>
+                {memberships.map((m) => (
+                  <DropdownMenuItem
+                    key={m.organization_id}
+                    onClick={() => {
+                      switchOrganization(m.organization_id);
+                      toast.success(`Switched organization to ${m.organization_name}`);
+                    }}
+                  >
+                    <Building2 className="size-4" />
+                    <span className="flex-1 truncate">{m.organization_name}</span>
+                    {m.organization_id === activeOrgId && (
+                      <Badge variant="success" className="text-[10px]">
+                        Active
+                      </Badge>
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </>
+            )}
+
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => router.push("/dashboard/users")}>
               <Users className="size-4" />
-              Users & RBAC
+              Users &amp; RBAC
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push("/dashboard/settings")}>
               <Settings className="size-4" />
-              Console Settings
+              Profile &amp; Settings
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push("/demo")}>
               <Shield className="size-4" />
@@ -227,10 +302,7 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              onClick={() => {
-                toast.info("Signed out of Demo SOC session");
-                router.push("/login");
-              }}
+              onClick={() => void handleSignOut()}
               className="text-destructive focus:text-destructive"
             >
               <LogOut className="size-4" />
