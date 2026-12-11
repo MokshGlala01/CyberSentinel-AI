@@ -14,6 +14,8 @@ ForensicCaseStatusLiteral = Literal[
     "closed",
 ]
 
+ForensicPriorityLiteral = Literal["low", "medium", "high", "critical"]
+
 ArtifactTypeLiteral = Literal[
     "pcap",
     "memory_dump",
@@ -56,6 +58,7 @@ class ForensicCaseCreateRequest(BaseModel):
     case_number: str | None = Field(default=None, min_length=3, max_length=64)
     title: str = Field(..., min_length=3, max_length=255)
     summary: str | None = Field(default=None, max_length=4000)
+    priority: ForensicPriorityLiteral = "high"
     lead_examiner_id: UUID | None = None
     findings: str | None = Field(default=None, max_length=8000)
     limitations: str | None = Field(default=None, max_length=4000)
@@ -68,6 +71,7 @@ class ForensicCaseUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: ForensicCaseStatusLiteral | None = None
+    priority: ForensicPriorityLiteral | None = None
     title: str | None = Field(default=None, min_length=3, max_length=255)
     summary: str | None = Field(default=None, max_length=4000)
     lead_examiner_id: UUID | None = None
@@ -231,6 +235,7 @@ class ForensicCaseOut(BaseModel):
     case_number: str
     title: str
     summary: str | None
+    priority: str = "high"
     status: str
     lead_examiner_id: UUID | None
     lead_examiner_name: str | None = None

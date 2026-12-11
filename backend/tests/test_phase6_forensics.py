@@ -166,6 +166,7 @@ def test_forensic_case_valid_upload_custody_tamper_and_pdf_report(phase6_env) ->
             "incident_id": str(ids["incident_a_id"]),
             "title": "Bastion Volatile & Auth Telemetry Examination",
             "summary": "Collect auth log bundles and verify SHA-256 chain of custody.",
+            "priority": "high",
             "findings": "Synthetic SSH dictionary brute-force evidence correlated.",
             "recommendations": "Rotate SSH keys and enforce MFA.",
         },
@@ -174,6 +175,7 @@ def test_forensic_case_valid_upload_custody_tamper_and_pdf_report(phase6_env) ->
     case_data = case_res.json()
     case_id = case_data["id"]
     assert case_data["case_number"].startswith("FOR-")
+    assert case_data["priority"] == "high"
     assert case_data["incident_id"] == str(ids["incident_a_id"])
 
     # 2. Upload valid JSON log bundle & verify backend SHA-256, MIME, metadata & random storage key

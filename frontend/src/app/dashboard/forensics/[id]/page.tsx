@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/auth-context";
+import { SeverityBadge } from "@/components/dashboard/severity-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -403,6 +404,7 @@ function ForensicCaseDetailContent() {
             <span className="text-primary font-mono text-sm font-bold">
               {detail.case_number}
             </span>
+            <SeverityBadge severity={detail.priority ?? "high"} />
             <Badge variant="default" className="font-mono text-[10px] uppercase">
               {detail.status.replace("_", " ")}
             </Badge>

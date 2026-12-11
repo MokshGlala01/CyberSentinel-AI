@@ -1351,6 +1351,7 @@ export interface ForensicCaseRecord {
   case_number: string;
   title: string;
   summary: string | null;
+  priority: "low" | "medium" | "high" | "critical";
   status: "open" | "in_analysis" | "verified" | "reported" | "closed";
   lead_examiner_id: string | null;
   lead_examiner_name: string | null;
@@ -1497,6 +1498,7 @@ export function createForensicCaseApi(
     case_number?: string;
     title: string;
     summary?: string;
+    priority?: "low" | "medium" | "high" | "critical";
     lead_examiner_id?: string | null;
     findings?: string;
     limitations?: string;
@@ -1531,6 +1533,7 @@ export function updateForensicCaseApi(
   caseId: string,
   payload: Partial<{
     status: "open" | "in_analysis" | "verified" | "reported" | "closed";
+    priority: "low" | "medium" | "high" | "critical";
     title: string;
     summary: string;
     findings: string;

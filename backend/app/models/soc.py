@@ -416,6 +416,7 @@ class ForensicCase(Base):
     case_number: Mapped[str] = mapped_column(String(64), nullable=False)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    priority: Mapped[str] = mapped_column(String(32), default="high", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="open", nullable=False)
     lead_examiner_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True

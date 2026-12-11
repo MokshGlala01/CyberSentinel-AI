@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS public.forensic_cases (
     case_number TEXT NOT NULL,
     title TEXT NOT NULL,
     summary TEXT,
+    priority TEXT NOT NULL DEFAULT 'high'
+        CHECK (priority IN ('low', 'medium', 'high', 'critical')),
     status TEXT NOT NULL DEFAULT 'open'
         CHECK (status IN ('open', 'in_analysis', 'verified', 'reported', 'closed')),
     lead_examiner_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,

@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/auth-context";
+import { SeverityBadge } from "@/components/dashboard/severity-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -50,8 +51,10 @@ import {
   createForensicCaseApi,
   fetchForensicCasesApi,
   fetchIncidentsApi,
+  fetchOrganizationMembers,
   type ForensicCaseRecord,
   type IncidentRecord,
+  type OrganizationMemberRecord,
 } from "@/lib/api";
 
 const CASE_STATUS_VARIANT: Record<
@@ -71,6 +74,7 @@ export default function ForensicsPage() {
 
   const [cases, setCases] = useState<ForensicCaseRecord[]>(PHASE6_DEMO_CASES);
   const [incidents, setIncidents] = useState<IncidentRecord[]>(PHASE5_DEMO_INCIDENTS);
+  const [members, setMembers] = useState<OrganizationMemberRecord[]>([]);
   const [loading, setLoading] = useState(false);
 
   const [query, setQuery] = useState("");
@@ -81,6 +85,10 @@ export default function ForensicsPage() {
     PHASE5_DEMO_INCIDENTS[0]?.id ?? ""
   );
   const [title, setTitle] = useState("");
+  const [investigator, setInvestigator] = useState("SOC Analyst");
+  const [priority, setPriority] = useState<"low" | "medium" | "high" | "critical">(
+    "high"
+  );
   const [summary, setSummary] = useState("");
   const [creating, setCreating] = useState(false);
 
@@ -92,14 +100,21 @@ export default function ForensicsPage() {
   const loadForensics = useCallback(async () => {
     if (isDemoMode || !accessToken) return;
     setLoading(true);
-    const [casesRes, incRes] = await Promise.all([
+    const [casesRes, incRes, memRes] = await Promise.all([
       fetchForensicCasesApi(accessToken, activeOrgId),
       fetchIncidentsApi(accessToken, {}, activeOrgId),
+      fetchOrganizationMembers(accessToken, activeOrgId),
     ]);
     if (casesRes.ok && casesRes.data) setCases(casesRes.data);
     if (incRes.ok && incRes.data) {
       setIncidents(incRes.data);
       if (incRes.data[0]) setSelectedIncidentId(incRes.data[0].id);
+    }
+    if (memRes.ok && memRes.data) {
+      setMembers(memRes.data);
+      const preferred =
+        memRes.data.find((m) => m.role === "soc_analyst") ?? memRes.data[0];
+      if (preferred) setInvestigator(preferred.user_id);
     }
     setLoading(false);
   }, [accessToken, activeOrgId, isDemoMode]);
@@ -157,9 +172,10 @@ export default function ForensicsPage() {
         case_number: `FOR-2026-${String(cases.length + 3).padStart(4, "0")}`,
         title: title.trim(),
         summary: summary.trim() || null,
+        priority,
         status: "open",
         lead_examiner_id: "demo",
-        lead_examiner_name: "SOC Examiner (Demo)",
+        lead_examiner_name: investigator || "SOC Analyst",
         evidence_count: 0,
         verified_evidence_count: 0,
         mismatch_evidence_count: 0,
@@ -181,6 +197,10 @@ export default function ForensicsPage() {
         incident_id: selectedIncidentId,
         title: title.trim(),
         summary: summary.trim() || undefined,
+        priority,
+        lead_examiner_id: members.some((m) => m.user_id === investigator)
+          ? investigator
+          : undefined,
       },
       activeOrgId
     );
@@ -313,10 +333,11 @@ export default function ForensicsPage() {
                 <TableRow>
                   <TableHead>Forensic Case</TableHead>
                   <TableHead>Title &amp; Summary</TableHead>
-                  <TableHead>Linked Incident</TableHead>
+                  <TableHead>Related Incident</TableHead>
+                  <TableHead>Priority</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Evidence / Integrity</TableHead>
-                  <TableHead>Examiner</TableHead>
+                  <TableHead>Investigator</TableHead>
                   <TableHead className="text-right">Workspace</TableHead>
                 </TableRow>
               </TableHeader>
@@ -324,7 +345,7 @@ export default function ForensicsPage() {
                 {loading && (
                   <TableRow>
                     <TableCell
-                      colSpan={7}
+                      colSpan={8}
                       className="text-muted-foreground py-8 text-center text-xs"
                     >
                       Loading forensic investigation cases...
@@ -334,7 +355,7 @@ export default function ForensicsPage() {
                 {!loading && filteredCases.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={7}
+                      colSpan={8}
                       className="text-muted-foreground py-8 text-center text-xs"
                     >
                       No forensic investigation cases match the active filter.
@@ -361,6 +382,9 @@ export default function ForensicsPage() {
                       >
                         {fc.incident_case_number ?? fc.incident_id.slice(0, 8)}
                       </Link>
+                    </TableCell>
+                    <TableCell>
+                      <SeverityBadge severity={fc.priority ?? "high"} />
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -420,8 +444,18 @@ export default function ForensicsPage() {
 
           <div className="space-y-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium">Associated Security Incident</label>
+              <label className="text-xs font-medium">Case Title</label>
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Suspicious authentication investigation"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Related Incident</label>
               <select
+                aria-label="Related incident"
                 value={selectedIncidentId}
                 onChange={(e) => setSelectedIncidentId(e.target.value)}
                 className="border-input bg-background h-9 w-full rounded-md border px-2.5 text-xs"
@@ -434,22 +468,61 @@ export default function ForensicsPage() {
               </select>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs font-medium">Case Title</label>
-              <Input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Bastion Host Auth & PCAP Integrity Examination"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Investigator</label>
+                {members.length > 0 ? (
+                  <select
+                    aria-label="Investigator"
+                    value={investigator}
+                    onChange={(e) => setInvestigator(e.target.value)}
+                    className="border-input bg-background h-9 w-full rounded-md border px-2.5 text-xs"
+                  >
+                    {members.map((m) => (
+                      <option key={m.user_id} value={m.user_id}>
+                        {m.full_name || m.email} ({m.role})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <select
+                    aria-label="Investigator"
+                    value={investigator}
+                    onChange={(e) => setInvestigator(e.target.value)}
+                    className="border-input bg-background h-9 w-full rounded-md border px-2.5 text-xs"
+                  >
+                    <option value="SOC Analyst">SOC Analyst</option>
+                    <option value="Lead Forensic Examiner">Lead Forensic Examiner</option>
+                    <option value="SOC Administrator">SOC Administrator</option>
+                  </select>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Priority</label>
+                <select
+                  aria-label="Priority"
+                  value={priority}
+                  onChange={(e) =>
+                    setPriority(e.target.value as "low" | "medium" | "high" | "critical")
+                  }
+                  className="border-input bg-background h-9 w-full rounded-md border px-2.5 text-xs"
+                >
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium">Scope &amp; Summary</label>
+              <label className="text-xs font-medium">Description</label>
               <textarea
                 rows={3}
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
-                placeholder="Artifacts targeted for preservation and timeline scope..."
+                placeholder="Investigation of synthetic failed authentication events..."
                 className="border-input bg-background w-full rounded-md border p-2 text-xs"
               />
             </div>

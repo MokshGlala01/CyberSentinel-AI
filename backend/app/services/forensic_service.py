@@ -428,6 +428,7 @@ def to_forensic_case_out(
         case_number=row.case_number,
         title=row.title,
         summary=row.summary,
+        priority=row.priority,
         status=row.status,
         lead_examiner_id=row.lead_examiner_id,
         lead_examiner_name=(
@@ -532,6 +533,7 @@ def create_forensic_case(
         case_number=case_number,
         title=payload.title.strip(),
         summary=payload.summary,
+        priority=payload.priority,
         status="open",
         lead_examiner_id=payload.lead_examiner_id or actor_id,
         created_by=actor_id,
@@ -598,6 +600,8 @@ def update_forensic_case(
 
     if payload.status is not None:
         case.status = payload.status
+    if payload.priority is not None:
+        case.priority = payload.priority
     if payload.title is not None:
         case.title = payload.title.strip()
     if payload.summary is not None:

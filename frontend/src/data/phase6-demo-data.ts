@@ -19,6 +19,7 @@ export const PHASE6_DEMO_CASES: ForensicCaseRecord[] = [
     title: "SSH Bastion Auth Log & Network Capture Forensics",
     summary:
       "Cryptographic preservation and chronological timeline reconstruction of RFC 5737 synthetic SSH probe artifacts.",
+    priority: "critical",
     status: "verified",
     lead_examiner_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
     lead_examiner_name: "SOC Examiner (Demo)",
@@ -37,6 +38,7 @@ export const PHASE6_DEMO_CASES: ForensicCaseRecord[] = [
     case_number: "FOR-2026-0002",
     title: "Wazuh Syscheck FIM Snapshot & Config Diff Review",
     summary: "Baseline SHA-256 verification and file modification custody verification.",
+    priority: "high",
     status: "in_analysis",
     lead_examiner_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
     lead_examiner_name: "SOC Examiner (Demo)",
