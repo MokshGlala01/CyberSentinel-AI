@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models for organization-scoped SOC entities."""
 
 from datetime import datetime
-from typing import Any, Dict
+from typing import Any, Dict, List
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Integer,
     String,
     Text,
     Uuid,
@@ -117,6 +118,45 @@ class SecurityEvent(Base):
     )
 
 
+class CorrelationRule(Base):
+    """Configurable rule-based security event correlation rule."""
+
+    __tablename__ = "correlation_rules"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rule_type: Mapped[str] = mapped_column(
+        String(64), default="repeated_source", nullable=False
+    )
+    rule_query: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    threshold: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    time_window_seconds: Mapped[int] = mapped_column(Integer, default=300, nullable=False)
+    cooldown_seconds: Mapped[int] = mapped_column(Integer, default=300, nullable=False)
+    severity: Mapped[str] = mapped_column(String(32), default="high", nullable=False)
+    mitre_technique: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    auto_create_incident: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    incident_severity: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    playbook_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    last_triggered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
 class Alert(Base):
     """Security alert scoped to an organization."""
 
@@ -129,15 +169,32 @@ class Alert(Base):
     asset_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("assets.id", ondelete="SET NULL"), nullable=True
     )
+    event_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("security_events.id", ondelete="SET NULL"), nullable=True
+    )
+    rule_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("correlation_rules.id", ondelete="SET NULL"), nullable=True
+    )
     source: Mapped[str] = mapped_column(String(32), nullable=False)
+    alert_category: Mapped[str] = mapped_column(
+        String(120), default="security_detection", nullable=False
+    )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     severity: Mapped[str] = mapped_column(String(32), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="new", nullable=False)
+    confidence_score: Mapped[float] = mapped_column(Float, default=0.75, nullable=False)
     ml_anomaly_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rule_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    dedup_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    linked_event_ids: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     assigned_to: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
     )
+    analyst_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_false_positive: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    false_positive_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     detected_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -162,18 +219,180 @@ class Incident(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     severity: Mapped[str] = mapped_column(String(32), nullable=False)
-    status: Mapped[str] = mapped_column(String(32), default="open", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="new", nullable=False)
     assigned_to: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
     )
     created_by: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
     )
+    source_alert_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("alerts.id", ondelete="SET NULL"), nullable=True
+    )
+    correlation_rule_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("correlation_rules.id", ondelete="SET NULL"), nullable=True
+    )
+    resolution_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    post_incident_review: Mapped[str | None] = mapped_column(Text, nullable=True)
+    root_cause: Mapped[str | None] = mapped_column(Text, nullable=True)
+    lessons_learned: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evidence_refs: Mapped[List[Dict[str, Any]]] = mapped_column(
+        JSON, default=list, nullable=False
+    )
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    closed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class IncidentAlert(Base):
+    """Link between an incident case and correlated security alerts."""
+
+    __tablename__ = "incident_alerts"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    incident_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False
+    )
+    alert_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("alerts.id", ondelete="CASCADE"), nullable=False
+    )
+    linked_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    linked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class IncidentTimeline(Base):
+    """Chronological activity timeline entry for an incident investigation."""
+
+    __tablename__ = "incident_timeline"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    incident_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False
+    )
+    actor_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    event_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_json: Mapped[Dict[str, Any]] = mapped_column(
+        "metadata", JSON, default=dict, nullable=False
+    )
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class InvestigationNote(Base):
+    """SOC analyst investigation note attached to an incident."""
+
+    __tablename__ = "investigation_notes"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    incident_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False
+    )
+    author_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    is_pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class ResponsePlaybook(Base):
+    """Defensive SOC response playbook definition."""
+
+    __tablename__ = "response_playbooks"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    playbook_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    category: Mapped[str] = mapped_column(String(64), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    steps: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class PlaybookExecution(Base):
+    """Simulated or human-approved defensive containment execution record."""
+
+    __tablename__ = "playbook_executions"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    incident_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("incidents.id", ondelete="CASCADE"), nullable=False
+    )
+    playbook_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("response_playbooks.id", ondelete="SET NULL"), nullable=True
+    )
+    playbook_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    action_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    target: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    execution_mode: Mapped[str] = mapped_column(String(32), default="simulated", nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), default="simulated_completed", nullable=False
+    )
+    requires_human_approval: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    approved_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    executed_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    result_summary: Mapped[str] = mapped_column(Text, nullable=False)
+    safety_notice: Mapped[str] = mapped_column(
+        Text,
+        default="Simulated containment only; no destructive or automatic host blocking executed.",
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
     )
 
 

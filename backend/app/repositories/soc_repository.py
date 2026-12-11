@@ -61,6 +61,7 @@ class SocRepository:
                 select(func.count(Alert.id)).where(
                     Alert.organization_id == organization_id,
                     Alert.severity == "critical",
+                    Alert.is_false_positive.is_(False),
                     Alert.status.in_(["new", "triaged", "escalated"]),
                 )
             )
@@ -74,11 +75,15 @@ class SocRepository:
             .group_by(Incident.status)
         ).all()
         counts = {
-            "open": 0,
+            "new": 0,
+            "triaged": 0,
             "investigating": 0,
+            "containment_proposed": 0,
+            "resolved": 0,
+            "closed": 0,
+            "open": 0,
             "contained": 0,
             "eradicated": 0,
-            "closed": 0,
         }
         for st, cnt in rows:
             if st in counts:

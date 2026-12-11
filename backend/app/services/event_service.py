@@ -276,6 +276,16 @@ def ingest_normalized_events(
 
     repo.bulk_insert(to_insert)
 
+    if to_insert:
+        from app.services.correlation_service import run_correlation_engine
+
+        run_correlation_engine(
+            db,
+            organization_id=organization_id,
+            dataset_mode=ingest_source_type,
+            record_audit=False,
+        )
+
     return EventIngestResponse(
         format=fmt,
         ingest_source_type=ingest_source_type,

@@ -1,0 +1,50 @@
+[
+  {
+    "raw_event_ref": "DEMO-001",
+    "timestamp": "2026-12-09T10:00:00Z",
+    "source": "linux_auth",
+    "hostname": "test-ubuntu",
+    "source_ip": "192.0.2.10",
+    "destination_ip": "192.0.2.50",
+    "protocol": "SSH",
+    "event_category": "authentication",
+    "event_type": "login_success",
+    "severity": "low",
+    "rule_id": "DEMO-AUTH-001",
+    "description": "Successful test login",
+    "ingest_source_type": "synthetic",
+    "is_synthetic": true
+  },
+  {
+    "raw_event_ref": "DEMO-002",
+    "timestamp": "2026-12-09T10:01:00Z",
+    "source": "linux_auth",
+    "hostname": "test-ubuntu",
+    "source_ip": "192.0.2.10",
+    "destination_ip": "192.0.2.50",
+    "protocol": "SSH",
+    "event_category": "authentication",
+    "event_type": "login_failed",
+    "severity": "medium",
+    "rule_id": "DEMO-AUTH-002",
+    "description": "Failed test login",
+    "ingest_source_type": "synthetic",
+    "is_synthetic": true
+  },
+  {
+    "raw_event_ref": "DEMO-003",
+    "timestamp": "2026-12-09T10:02:00Z",
+    "source": "wazuh",
+    "hostname": "test-ubuntu",
+    "source_ip": null,
+    "destination_ip": null,
+    "protocol": "HOST",
+    "event_category": "file_integrity",
+    "event_type": "file_modified",
+    "severity": "high",
+    "rule_id": "DEMO-FIM-003",
+    "description": "Test file modified",
+    "ingest_source_type": "synthetic",
+    "is_synthetic": true
+  }
+]

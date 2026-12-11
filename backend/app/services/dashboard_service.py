@@ -37,12 +37,18 @@ def build_dashboard_metrics(
     critical_alerts = soc_repo.count_critical_open_alerts(organization_id)
     incident_counts = soc_repo.count_incidents_by_status(organization_id)
     active_incidents = (
-        incident_counts["open"]
+        incident_counts["new"]
+        + incident_counts["triaged"]
         + incident_counts["investigating"]
+        + incident_counts["containment_proposed"]
+        + incident_counts["open"]
         + incident_counts["contained"]
+    )
+    resolved_incidents = (
+        incident_counts["resolved"]
+        + incident_counts["closed"]
         + incident_counts["eradicated"]
     )
-    resolved_incidents = incident_counts["closed"]
     assets = soc_repo.list_assets(organization_id)
     monitored_endpoints = soc_repo.count_active_assets(organization_id)
 

@@ -89,13 +89,21 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- Correlation Rules
-INSERT INTO public.correlation_rules (id, organization_id, name, description, severity, mitre_technique, is_enabled)
+INSERT INTO public.correlation_rules (id, organization_id, name, description, rule_type, threshold, time_window_seconds, cooldown_seconds, version, auto_create_incident, incident_severity, playbook_key, severity, mitre_technique, is_enabled)
 VALUES
     (
         'dddddddd-0001-4000-8000-000000000001',
         '11111111-1111-4111-8111-111111111111',
         'SSH Brute Force Burst',
-        'Triggers when >= 10 failed SSH auth events occur from a single IP within 60 seconds.',
+        'Triggers when >= 5 failed authentication events occur within 300 seconds.',
+        'failed_auth',
+        5,
+        300,
+        300,
+        1,
+        TRUE,
+        'high',
+        'suspicious_authentication',
         'critical',
         'T1110.001',
         TRUE
@@ -184,7 +192,7 @@ VALUES
         'Aegis API Gateway Reconnaissance Sweep',
         'Seeded Org 2 incident used to verify multi-tenant isolation.',
         'medium',
-        'open'
+        'new'
     )
 ON CONFLICT (id) DO NOTHING;
 
