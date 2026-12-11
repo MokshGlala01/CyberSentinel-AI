@@ -25,17 +25,19 @@
 | Incident Response Lifecycle (`incident_service.py`) | Complete | Strict `New -> Triaged -> Investigating -> Containment Proposed -> Resolved -> Closed` workflow, manual & auto creation, alert linking, timeline, notes, evidence refs, PIR, audit history |
 | Defensive Playbooks & Safe Containment (`playbook_service.py`) | Complete | 4 defensive playbooks (`suspicious_authentication`, `file_integrity`, `phishing_indicators`, `unusual_network_activity`); simulated by default, human Administrator sign-off required before any non-simulated action |
 | Dashboard Pages (`/dashboard/alerts`, `/dashboard/incidents`, `/dashboard/incidents/[id]`) | Complete | Searchable tables, rule config/eval UI, severity badges, lifecycle/severity Recharts bar charts, 6-stage stepper, timelines, playbooks, PIR, and Demo Mode support |
-| Automated E2E & Browser QA Verification | Complete | Full Pytest E2E workflow (`Synthetic event -> Correlation -> Alert -> Incident -> Investigation -> Simulated Containment -> Resolution`), Ruff, ESLint, `tsc`, `next build`, live desktop + mobile Playwright QA |
+| Remaining Phase 3–5 SOC Wiring (`/audit-logs`, `/integrations`, `/endpoints`, `/automation`, `/health`) | Complete | Wired `GET /audit-logs`, `GET/PUT /integrations`, `POST /assets` & `/agents`, `GET /playbooks`, and updated `/api/v1/health` to Phase 5 |
+| Automated E2E & Browser QA Verification | Complete | Backend `pytest` (`12 passed`), `ml/` `pytest` (`1 passed`), Ruff, ESLint, `tsc`, `next build`, and live desktop + mobile Playwright QA across all updated routes |
 
 ---
 
 ## 3. Verification & Environment Notes
 
 - **Backend Tests & Lint (`backend/`):** `pytest -v` (`12 passed` across `test_health.py`, `test_auth_rbac.py`, `test_siem_phase4.py`, and `test_phase5_correlation_incidents.py`), `ruff check .` (`All checks passed!`).
+- **ML Scaffold Tests (`ml/`):** `pytest -v` (`1 passed` in `test_ml_scaffold.py`).
 - **Frontend Checks (`frontend/`):** `npm run format:check`, `npm run lint` (`0` errors, `0` warnings), `npm run typecheck`, and `npm run build` (`32` routes + `ƒ Proxy`) all exited `0`.
 - **Live Browser QA (`http://localhost:8000` & `http://localhost:3000`):**
   - Verified Swagger OpenAPI UI at `http://localhost:8000/docs` documents all Phase 5 correlation, playbook, alert, and incident routes.
-  - Verified live CORS `GET /api/v1/health` (`API: Connected`), `/dashboard/alerts` (Alerts Queue + Correlation Rules + Inspect + Run Correlation Engine), `/dashboard/incidents` (6-stage Lifecycle Distribution & Severity charts + Create Case), and `/dashboard/incidents/[id]` (6-stage stepper, Timeline, Notes & Evidence, Simulated Containment execution & ledger, Resolution & PIR, and Audit History) across `1280x800` desktop and `390x844` mobile with `0` console/page errors.
+  - Verified live CORS `GET /api/v1/health` (`Phase 5 - Alert Correlation & Incident Response Management`), `/dashboard/alerts`, `/dashboard/incidents`, `/dashboard/incidents/[id]`, `/dashboard/integrations`, `/dashboard/audit-logs`, `/dashboard/endpoints`, and `/dashboard/automation` across `1280x800` desktop and `390x844` mobile with `0` console/page errors.
 
 ---
 

@@ -40,7 +40,7 @@ export default function AiDetectionPage() {
           </h2>
           <p className="text-muted-foreground text-xs">
             IsolationForest baseline scoring diagnostics (Phase 1 `ml/` scaffold; live
-            inference connects in Phase 3).
+            inference connects in Phase 6).
           </p>
         </div>
         <Badge variant="purple" className="w-fit font-mono">
@@ -88,7 +88,7 @@ export default function AiDetectionPage() {
           <CardHeader>
             <CardTitle className="text-base">Sensitivity Calibration (Demo)</CardTitle>
             <CardDescription>
-              Adjust anomaly threshold preview before Phase 3 deployment
+              Adjust anomaly threshold preview before Phase 6 deployment
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">

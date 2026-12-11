@@ -42,11 +42,11 @@ export default function ScansPage() {
       status: "queued",
       findings: 0,
       duration: "—",
-      startedAt: "Pending (Phase 3)",
+      startedAt: "Pending (Phase 6)",
     };
     setScans((prev) => [newJob, ...prev]);
     toast.info(`Queued ${tool} demo job for ${target}`, {
-      description: "Actual scanner execution connects in Phase 3.",
+      description: "Actual scanner execution connects in Phase 6.",
     });
   };
 
@@ -57,7 +57,7 @@ export default function ScansPage() {
           Active Scans (Nmap & OWASP ZAP)
         </h2>
         <p className="text-muted-foreground text-xs">
-          Schedule network discovery and web DAST jobs (Phase 3 backend scanner runner
+          Schedule network discovery and web DAST jobs (Phase 6 backend scanner runner
           placeholder).
         </p>
       </div>
@@ -69,7 +69,7 @@ export default function ScansPage() {
             Queue Scan Job (Demo)
           </CardTitle>
           <CardDescription>
-            Targets are validated against allowlists in Phase 3 FastAPI workers.
+            Targets are validated against allowlists in Phase 6 FastAPI workers.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 sm:flex-row">

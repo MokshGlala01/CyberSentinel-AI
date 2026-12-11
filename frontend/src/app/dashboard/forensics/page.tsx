@@ -50,7 +50,9 @@ export default function ForensicsPage() {
           size="sm"
           variant="outline"
           onClick={() =>
-            toast.info("Artifact acquisition job queued (Phase 4 Backend Placeholder)")
+            toast.info(
+              "Artifact acquisition job queued (Phase 6 Sensor Worker Placeholder)"
+            )
           }
         >
           <FileSearch className="size-4" />

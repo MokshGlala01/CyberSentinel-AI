@@ -1246,3 +1246,94 @@ export function approveContainmentApi(
     payload
   );
 }
+
+export interface IntegrationRecord {
+  id: string;
+  organization_id: string;
+  provider: string;
+  endpoint_url: string | null;
+  is_enabled: boolean;
+  config: Record<string, unknown>;
+  updated_at: string;
+}
+
+export function createAssetApi(
+  accessToken: string,
+  payload: {
+    hostname: string;
+    ip_address: string;
+    os_family?: string;
+    asset_type: "server" | "workstation" | "firewall" | "container" | "web_app" | "cloud";
+    criticality: "low" | "medium" | "high" | "critical";
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AssetRecord>(
+    `${getApiV1Url()}/assets`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function registerAgentApi(
+  accessToken: string,
+  payload: {
+    agent_name: string;
+    agent_type: "wazuh" | "snort" | "custom";
+    external_agent_id: string;
+    asset_id?: string | null;
+    version?: string;
+    status?: "online" | "warning" | "offline" | "isolated";
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AgentRecord>(
+    `${getApiV1Url()}/agents`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function fetchAuditLogsApi(accessToken: string, organizationId?: string | null) {
+  return apiJsonRequest<IncidentAuditLogRecord[]>(
+    `${getApiV1Url()}/audit-logs`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchIntegrationsApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IntegrationRecord[]>(
+    `${getApiV1Url()}/integrations`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function upsertIntegrationApi(
+  accessToken: string,
+  provider: string,
+  payload: {
+    endpoint_url?: string | null;
+    is_enabled: boolean;
+    config?: Record<string, unknown>;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IntegrationRecord>(
+    `${getApiV1Url()}/integrations/${provider}`,
+    "PUT",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
