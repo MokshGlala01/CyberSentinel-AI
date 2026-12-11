@@ -302,7 +302,7 @@ def ingest_raw_log_text(
     organization_id: UUID,
     fmt: LogFormatType,
     raw_content: str,
-    ingest_source_type: Literal["live", "imported"],
+    ingest_source_type: Literal["live", "imported", "synthetic"],
     max_records: int,
 ) -> EventIngestResponse:
     """Parse raw text with the matching adapter, then deduplicate and store."""

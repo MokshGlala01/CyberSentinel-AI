@@ -467,12 +467,18 @@ def test_rule_versioning_manual_incident_false_positive_and_isolation(
         client.post(
             "/api/v1/events/ingest",
             headers=analyst_hdr,
-            json={"format": "json", "content": json.dumps(burst), "ingest_source_type": "synthetic"},
+            json={
+                "format": "json",
+                "content": json.dumps(burst),
+                "ingest_source_type": "synthetic",
+            },
         ).status_code
         == 201
     )
 
-    alerts = client.get("/api/v1/alerts?category=repeated_source_activity", headers=analyst_hdr).json()
+    alerts = client.get(
+        "/api/v1/alerts?category=repeated_source_activity", headers=analyst_hdr
+    ).json()
     assert len(alerts) == 1
     alert_id = alerts[0]["id"]
 

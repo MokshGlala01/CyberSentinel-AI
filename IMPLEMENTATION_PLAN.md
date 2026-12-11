@@ -33,7 +33,16 @@
 
 ---
 
-## Phase 5: ML Anomaly Engine, Security Sensors & SOAR Automation *(Planned)*
+## Phase 5: Alert Correlation & Incident Response Management *(Complete)*
+
+**Objectives:**
+- Configurable rule-based SIEM event correlation engine (`failed_auth`, `repeated_source`, `file_integrity`, `high_severity_sensor`, `endpoint_suspicious`) with thresholds, sliding time windows, cooldown suppression, alert deduplication, confidence scoring, and rule versioning.
+- Full Alert triage workspace (`/api/v1/alerts`, `/dashboard/alerts`) supporting linked events, analyst assignment, investigation notes, false-positive marking, and incident escalation.
+- Full 6-stage Incident Response lifecycle (`New -> Triaged -> Investigating -> Containment Proposed -> Resolved -> Closed`) with manual/auto case creation, investigation timeline, notes, evidence references, post-incident review, audit history, and 4 defensive playbooks defaulting to simulated containment with explicit human approval gates.
+
+---
+
+## Phase 6: ML Anomaly Engine, Security Sensors & SOAR Automation *(Planned)*
 
 **Objectives:**
 - Connect Scikit-learn anomaly detection pipelines in `ml/` to FastAPI inference endpoints.

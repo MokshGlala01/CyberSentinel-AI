@@ -61,7 +61,7 @@ class EventIngestRequest(BaseModel):
 
     format: LogFormatType
     content: str = Field(..., min_length=1, max_length=2_000_000)
-    ingest_source_type: Literal["live", "imported"] = "imported"
+    ingest_source_type: Literal["live", "imported", "synthetic"] = "imported"
 
 
 class EventIngestResponse(BaseModel):

@@ -213,6 +213,7 @@ def create_correlation_rule(
     ip_address: str | None = None,
 ) -> CorrelationRuleOut:
     """Create a custom correlation rule scoped to the active organization."""
+    ensure_default_correlation_rules(db, organization_id)
     duplicate = db.scalar(
         select(CorrelationRule.id).where(
             CorrelationRule.organization_id == organization_id,

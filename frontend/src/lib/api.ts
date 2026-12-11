@@ -629,3 +629,620 @@ export async function markNotificationReadApi(
     return false;
   }
 }
+
+// =============================================================================
+// Phase 5: Correlation Engine, Alert Management, Incident Lifecycle & Playbooks
+// =============================================================================
+
+export type CorrelationRuleType =
+  | "failed_auth"
+  | "repeated_source"
+  | "file_integrity"
+  | "high_severity_sensor"
+  | "endpoint_suspicious";
+
+export type IncidentLifecycleStatus =
+  "new" | "triaged" | "investigating" | "containment_proposed" | "resolved" | "closed";
+
+export interface CorrelationRuleRecord {
+  id: string;
+  organization_id: string;
+  name: string;
+  description: string | null;
+  rule_type: CorrelationRuleType;
+  threshold: number;
+  time_window_seconds: number;
+  cooldown_seconds: number;
+  severity: "info" | "low" | "medium" | "high" | "critical";
+  mitre_technique: string | null;
+  version: number;
+  is_enabled: boolean;
+  auto_create_incident: boolean;
+  incident_severity: "low" | "medium" | "high" | "critical" | null;
+  playbook_key: string | null;
+  rule_query: Record<string, unknown>;
+  last_triggered_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CorrelationEvaluateResult {
+  organization_id: string;
+  dataset_mode: DatasetMode;
+  evaluated_events: number;
+  evaluated_rules: number;
+  alerts_created: number;
+  alerts_deduplicated: number;
+  cooldown_suppressed: number;
+  incidents_auto_created: number;
+  matches: Array<{
+    rule_id: string;
+    rule_name: string;
+    rule_type: string;
+    rule_version: number;
+    entity_key: string;
+    matched_event_count: number;
+    action: "alert_created" | "deduplicated" | "cooldown_suppressed";
+    alert_id: string;
+    incident_id: string | null;
+    incident_case_number: string | null;
+  }>;
+}
+
+export interface AlertRecord {
+  id: string;
+  organization_id: string;
+  asset_id: string | null;
+  event_id: string | null;
+  rule_id: string | null;
+  rule_version: number;
+  source: string;
+  alert_category: string;
+  title: string;
+  description: string | null;
+  severity: string;
+  status: string;
+  confidence_score: number;
+  ml_anomaly_score: number | null;
+  dedup_key: string | null;
+  linked_event_ids: string[];
+  assigned_to: string | null;
+  assigned_to_name: string | null;
+  analyst_notes: string | null;
+  is_false_positive: boolean;
+  false_positive_reason: string | null;
+  is_synthetic: boolean;
+  detected_at: string;
+  updated_at: string | null;
+}
+
+export interface AlertDetailRecord extends AlertRecord {
+  rule_name: string | null;
+  linked_events: Array<{
+    id: string;
+    timestamp: string;
+    source: string;
+    hostname: string | null;
+    source_ip: string | null;
+    destination_ip: string | null;
+    event_category: string;
+    severity: string;
+    description: string;
+    is_synthetic: boolean;
+  }>;
+  linked_incidents: Array<{
+    id: string;
+    case_number: string;
+    title: string;
+    severity: string;
+    status: string;
+  }>;
+}
+
+export interface IncidentRecord {
+  id: string;
+  organization_id: string;
+  case_number: string;
+  title: string;
+  summary: string | null;
+  severity: "low" | "medium" | "high" | "critical";
+  status: IncidentLifecycleStatus;
+  assigned_to: string | null;
+  assigned_to_name: string | null;
+  created_by: string | null;
+  source_alert_id: string | null;
+  correlation_rule_id: string | null;
+  linked_alerts_count: number;
+  is_synthetic: boolean;
+  resolved_at: string | null;
+  closed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IncidentTimelineEntry {
+  id: string;
+  incident_id: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  event_type: string;
+  description: string;
+  metadata: Record<string, unknown>;
+  occurred_at: string;
+}
+
+export interface InvestigationNoteRecord {
+  id: string;
+  incident_id: string;
+  author_id: string | null;
+  author_name: string | null;
+  content: string;
+  is_pinned: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EvidenceRefRecord {
+  id: string;
+  title: string;
+  artifact_type: string;
+  reference: string;
+  sha256_hash: string | null;
+  notes: string | null;
+  attached_by?: string | null;
+  attached_at: string;
+}
+
+export interface ResponsePlaybookStep {
+  step_number: number;
+  title: string;
+  action_type: string;
+  description: string;
+  requires_approval: boolean;
+}
+
+export interface ResponsePlaybookRecord {
+  id: string;
+  organization_id: string;
+  playbook_key: string;
+  name: string;
+  category:
+    | "suspicious_authentication"
+    | "file_integrity"
+    | "phishing_indicators"
+    | "unusual_network_activity";
+  description: string;
+  steps: ResponsePlaybookStep[];
+  is_enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlaybookExecutionRecord {
+  id: string;
+  incident_id: string;
+  playbook_key: string;
+  action_name: string;
+  target: string | null;
+  execution_mode: "simulated" | "approved_action";
+  status: "simulated_completed" | "pending_approval" | "approved_executed" | "rejected";
+  requires_human_approval: boolean;
+  approved_by: string | null;
+  approved_by_name: string | null;
+  approved_at: string | null;
+  executed_by: string | null;
+  executed_by_name: string | null;
+  result_summary: string;
+  safety_notice: string;
+  created_at: string;
+}
+
+export interface IncidentAuditLogRecord {
+  id: string;
+  organization_id: string;
+  actor_id: string | null;
+  action: string;
+  resource_type: string;
+  resource_id: string | null;
+  outcome: string;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface IncidentDetailRecord extends IncidentRecord {
+  resolution_summary: string | null;
+  post_incident_review: string | null;
+  root_cause: string | null;
+  lessons_learned: string | null;
+  evidence_refs: EvidenceRefRecord[];
+  allowed_transitions: IncidentLifecycleStatus[];
+  linked_alerts: AlertRecord[];
+  timeline: IncidentTimelineEntry[];
+  notes: InvestigationNoteRecord[];
+  playbook_executions: PlaybookExecutionRecord[];
+  audit_history: IncidentAuditLogRecord[];
+}
+
+export interface IncidentMetricsRecord {
+  total: number;
+  by_status: Record<string, number>;
+  by_severity: Record<string, number>;
+  simulated_containments_count: number;
+  pending_approvals_count: number;
+}
+
+async function apiJsonRequest<T>(
+  url: string,
+  method: "GET" | "POST" | "PATCH" | "PUT",
+  accessToken: string,
+  organizationId?: string | null,
+  body?: unknown
+): Promise<{ ok: boolean; data?: T; error?: string }> {
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: buildAuthHeaders(accessToken, organizationId),
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return { ok: false, error: await parseErrorDetail(res) };
+    }
+    return { ok: true, data: (await res.json()) as T };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
+export function fetchCorrelationRulesApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<CorrelationRuleRecord[]>(
+    `${getApiV1Url()}/correlation/rules`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function createCorrelationRuleApi(
+  accessToken: string,
+  payload: {
+    name: string;
+    description?: string;
+    rule_type: CorrelationRuleType;
+    threshold: number;
+    time_window_seconds: number;
+    cooldown_seconds: number;
+    severity: "info" | "low" | "medium" | "high" | "critical";
+    mitre_technique?: string;
+    is_enabled: boolean;
+    auto_create_incident: boolean;
+    incident_severity?: "low" | "medium" | "high" | "critical";
+    playbook_key?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<CorrelationRuleRecord>(
+    `${getApiV1Url()}/correlation/rules`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function updateCorrelationRuleApi(
+  accessToken: string,
+  ruleId: string,
+  payload: Partial<{
+    name: string;
+    description: string;
+    threshold: number;
+    time_window_seconds: number;
+    cooldown_seconds: number;
+    severity: "info" | "low" | "medium" | "high" | "critical";
+    is_enabled: boolean;
+    auto_create_incident: boolean;
+    incident_severity: "low" | "medium" | "high" | "critical";
+  }>,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<CorrelationRuleRecord>(
+    `${getApiV1Url()}/correlation/rules/${ruleId}`,
+    "PATCH",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function evaluateCorrelationApi(
+  accessToken: string,
+  payload: { dataset_mode: DatasetMode; lookback_hours?: number },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<CorrelationEvaluateResult>(
+    `${getApiV1Url()}/correlation/evaluate`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function fetchPlaybooksApi(accessToken: string, organizationId?: string | null) {
+  return apiJsonRequest<ResponsePlaybookRecord[]>(
+    `${getApiV1Url()}/playbooks`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchAlertsApi(
+  accessToken: string,
+  params: {
+    q?: string;
+    severity?: string;
+    status?: string;
+    is_synthetic?: boolean;
+  } = {},
+  organizationId?: string | null
+) {
+  const sp = new URLSearchParams();
+  if (params.q) sp.set("q", params.q);
+  if (params.severity && params.severity !== "all") sp.set("severity", params.severity);
+  if (params.status && params.status !== "all") sp.set("status", params.status);
+  if (params.is_synthetic !== undefined) {
+    sp.set("is_synthetic", String(params.is_synthetic));
+  }
+  const qs = sp.toString();
+  return apiJsonRequest<AlertRecord[]>(
+    `${getApiV1Url()}/alerts${qs ? `?${qs}` : ""}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchAlertDetailApi(
+  accessToken: string,
+  alertId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AlertDetailRecord>(
+    `${getApiV1Url()}/alerts/${alertId}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function updateAlertApi(
+  accessToken: string,
+  alertId: string,
+  payload: {
+    status?: string;
+    assigned_to?: string | null;
+    unassign?: boolean;
+    analyst_notes?: string;
+    is_false_positive?: boolean;
+    false_positive_reason?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AlertRecord>(
+    `${getApiV1Url()}/alerts/${alertId}`,
+    "PATCH",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function escalateAlertToIncidentApi(
+  accessToken: string,
+  alertId: string,
+  payload: {
+    title?: string;
+    summary?: string;
+    severity?: "low" | "medium" | "high" | "critical";
+  } = {},
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IncidentRecord>(
+    `${getApiV1Url()}/alerts/${alertId}/escalate-incident`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function fetchIncidentMetricsApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IncidentMetricsRecord>(
+    `${getApiV1Url()}/incidents/metrics`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchIncidentsApi(
+  accessToken: string,
+  params: { q?: string; severity?: string; status?: string } = {},
+  organizationId?: string | null
+) {
+  const sp = new URLSearchParams();
+  if (params.q) sp.set("q", params.q);
+  if (params.severity && params.severity !== "all") sp.set("severity", params.severity);
+  if (params.status && params.status !== "all") sp.set("status", params.status);
+  const qs = sp.toString();
+  return apiJsonRequest<IncidentRecord[]>(
+    `${getApiV1Url()}/incidents${qs ? `?${qs}` : ""}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function createIncidentApi(
+  accessToken: string,
+  payload: {
+    case_number?: string;
+    title: string;
+    summary?: string;
+    severity: "low" | "medium" | "high" | "critical";
+    assigned_to?: string | null;
+    alert_ids?: string[];
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IncidentRecord>(
+    `${getApiV1Url()}/incidents`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function fetchIncidentDetailApi(
+  accessToken: string,
+  incidentId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IncidentDetailRecord>(
+    `${getApiV1Url()}/incidents/${incidentId}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function updateIncidentApi(
+  accessToken: string,
+  incidentId: string,
+  payload: {
+    status?: IncidentLifecycleStatus;
+    severity?: "low" | "medium" | "high" | "critical";
+    summary?: string;
+    assigned_to?: string | null;
+    unassign?: boolean;
+    resolution_summary?: string;
+    post_incident_review?: string;
+    root_cause?: string;
+    lessons_learned?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IncidentRecord>(
+    `${getApiV1Url()}/incidents/${incidentId}`,
+    "PATCH",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function linkIncidentAlertsApi(
+  accessToken: string,
+  incidentId: string,
+  alertIds: string[],
+  organizationId?: string | null
+) {
+  return apiJsonRequest<{ linked_count: number }>(
+    `${getApiV1Url()}/incidents/${incidentId}/alerts`,
+    "POST",
+    accessToken,
+    organizationId,
+    { alert_ids: alertIds }
+  );
+}
+
+export function addIncidentNoteApi(
+  accessToken: string,
+  incidentId: string,
+  payload: { content: string; is_pinned?: boolean },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<InvestigationNoteRecord>(
+    `${getApiV1Url()}/incidents/${incidentId}/notes`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function addIncidentEvidenceApi(
+  accessToken: string,
+  incidentId: string,
+  payload: {
+    title: string;
+    artifact_type:
+      | "pcap"
+      | "memory_dump"
+      | "disk_image"
+      | "log_bundle"
+      | "zap_report"
+      | "event_ref"
+      | "other";
+    reference: string;
+    sha256_hash?: string;
+    notes?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<{ evidence_refs: EvidenceRefRecord[] }>(
+    `${getApiV1Url()}/incidents/${incidentId}/evidence`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function executePlaybookApi(
+  accessToken: string,
+  incidentId: string,
+  playbookKey: string,
+  payload: {
+    target?: string;
+    execution_mode: "simulated" | "request_approval";
+    notes?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<PlaybookExecutionRecord>(
+    `${getApiV1Url()}/incidents/${incidentId}/playbooks/${playbookKey}/execute`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function approveContainmentApi(
+  accessToken: string,
+  incidentId: string,
+  executionId: string,
+  payload: { approved: boolean; approval_notes?: string },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<PlaybookExecutionRecord>(
+    `${getApiV1Url()}/incidents/${incidentId}/containment/${executionId}/approve`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}

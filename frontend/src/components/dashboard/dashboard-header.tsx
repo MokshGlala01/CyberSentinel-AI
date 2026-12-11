@@ -117,7 +117,11 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
   }, [accessToken, activeOrgId, isDemoMode, realtime.lastEventAt]);
 
   const currentItem =
-    DASHBOARD_NAV_ITEMS.find((item) => item.href === pathname) ?? DASHBOARD_NAV_ITEMS[0];
+    DASHBOARD_NAV_ITEMS.find((item) => item.href === pathname) ??
+    DASHBOARD_NAV_ITEMS.find(
+      (item) => item.href !== "/dashboard" && pathname.startsWith(`${item.href}/`)
+    ) ??
+    DASHBOARD_NAV_ITEMS[0];
 
   const handleSignOut = async () => {
     await signOut();
