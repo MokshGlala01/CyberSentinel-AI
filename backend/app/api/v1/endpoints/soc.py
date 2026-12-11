@@ -9,8 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import OrgContext, get_org_context, require_roles
 from app.db.session import require_db
-from app.models.soc import Alert, Asset, AuditLog, Incident, IntegrationSetting
+from app.models.soc import Agent, Alert, Asset, AuditLog, Incident, IntegrationSetting
+from app.repositories.soc_repository import SocRepository
 from app.schemas.soc import (
+    AgentCreateRequest,
+    AgentOut,
     AlertOut,
     AlertUpdateRequest,
     AssetCreateRequest,
@@ -21,6 +24,7 @@ from app.schemas.soc import (
     IncidentUpdateRequest,
     IntegrationOut,
     IntegrationUpdateRequest,
+    NotificationOut,
 )
 from app.services.audit_service import record_audit_event
 
@@ -408,3 +412,136 @@ def list_audit_logs(
         )
         for row in rows
     ]
+
+
+@router.get("/agents", response_model=List[AgentOut])
+def list_agents(
+    ctx: OrgContext = Depends(get_org_context),
+    db: Session = Depends(require_db),
+) -> List[AgentOut]:
+    """List Wazuh/Snort/custom sensor agents for the active organization."""
+    rows = SocRepository(db).list_agents(ctx.organization.id)
+    return [
+        AgentOut(
+            id=row.id,
+            organization_id=row.organization_id,
+            asset_id=row.asset_id,
+            agent_name=row.agent_name,
+            agent_type=row.agent_type,
+            external_agent_id=row.external_agent_id,
+            version=row.version,
+            status=row.status,
+            last_heartbeat_at=row.last_heartbeat_at,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+
+
+@router.post("/agents", response_model=AgentOut, status_code=status.HTTP_201_CREATED)
+def register_agent(
+    request: Request,
+    payload: AgentCreateRequest,
+    ctx: OrgContext = Depends(require_roles("administrator")),
+    db: Session = Depends(require_db),
+) -> AgentOut:
+    """Register a security sensor agent inside the active organization (Admin only)."""
+    repo = SocRepository(db)
+    existing = repo.get_agent_by_external_id(
+        ctx.organization.id, payload.external_agent_id.strip()
+    )
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Agent external_agent_id already registered in organization.",
+        )
+
+    agent = Agent(
+        organization_id=ctx.organization.id,
+        asset_id=payload.asset_id,
+        agent_name=payload.agent_name.strip(),
+        agent_type=payload.agent_type,
+        external_agent_id=payload.external_agent_id.strip(),
+        version=payload.version,
+        status=payload.status,
+    )
+    db.add(agent)
+    db.commit()
+    db.refresh(agent)
+
+    record_audit_event(
+        db,
+        organization_id=ctx.organization.id,
+        actor_id=ctx.user_id,
+        action="AGENT_REGISTERED",
+        resource_type="agent",
+        resource_id=agent.id,
+        ip_address=request.client.host if request.client else None,
+        metadata={"agent_name": agent.agent_name, "agent_type": agent.agent_type},
+    )
+
+    return AgentOut(
+        id=agent.id,
+        organization_id=agent.organization_id,
+        asset_id=agent.asset_id,
+        agent_name=agent.agent_name,
+        agent_type=agent.agent_type,
+        external_agent_id=agent.external_agent_id,
+        version=agent.version,
+        status=agent.status,
+        last_heartbeat_at=agent.last_heartbeat_at,
+        created_at=agent.created_at,
+    )
+
+
+@router.get("/notifications", response_model=List[NotificationOut])
+def list_notifications(
+    ctx: OrgContext = Depends(get_org_context),
+    db: Session = Depends(require_db),
+) -> List[NotificationOut]:
+    """Read notifications scoped to the caller's organization and profile."""
+    rows = SocRepository(db).list_notifications(ctx.organization.id, ctx.user_id)
+    return [
+        NotificationOut(
+            id=row.id,
+            organization_id=row.organization_id,
+            recipient_id=row.recipient_id,
+            title=row.title,
+            message=row.message,
+            severity=row.severity,
+            link_path=row.link_path,
+            is_read=row.is_read,
+            read_at=row.read_at,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+
+
+@router.patch("/notifications/{notification_id}/read", response_model=NotificationOut)
+def mark_notification_as_read(
+    notification_id: UUID,
+    ctx: OrgContext = Depends(get_org_context),
+    db: Session = Depends(require_db),
+) -> NotificationOut:
+    """Mark an organization notification as read for the authenticated caller."""
+    updated = SocRepository(db).mark_notification_read(
+        ctx.organization.id, ctx.user_id, notification_id
+    )
+    if updated is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Notification not found in active organization.",
+        )
+    return NotificationOut(
+        id=updated.id,
+        organization_id=updated.organization_id,
+        recipient_id=updated.recipient_id,
+        title=updated.title,
+        message=updated.message,
+        severity=updated.severity,
+        link_path=updated.link_path,
+        is_read=updated.is_read,
+        read_at=updated.read_at,
+        created_at=updated.created_at,
+    )

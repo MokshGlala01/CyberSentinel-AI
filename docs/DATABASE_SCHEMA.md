@@ -8,6 +8,7 @@
 - [004_digital_forensics.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/004_digital_forensics.sql) — Evidence files, hashes, immutable chain_of_custody, report_records, immutable audit_logs
 - [005_ml_and_intelligence.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/005_ml_and_intelligence.sql) — Threat indicators, vulnerability_findings, scan_jobs, ml_models, ml_predictions, notifications, automation_workflows, integration_settings
 - [006_security_policies.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/006_security_policies.sql) — RLS policies across all 25 tables, signup trigger, private `evidence` & `reports` buckets, Realtime publication
+- [007_siem_event_normalization.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/007_siem_event_normalization.sql) — Normalized SIEM fields (`hostname`, `protocol`, `event_category`, `rule_id`, `description`, `raw_event_ref`, `dedup_hash`, `ingest_source_type`, `is_synthetic`) and live-vs-synthetic isolation constraints
 - [seed.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/seed.sql) — Multi-organization demonstration dataset
 
 ---

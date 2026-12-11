@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     SUPABASE_JWT_SECRET: str | None = None
     SIGNED_URL_TTL_SECONDS: int = 300
 
+    # Rate Limiting & Ingestion Guardrails
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_REQUESTS: int = 180
+    RATE_LIMIT_WINDOW_SECONDS: int = 60
+    MAX_INGEST_FILE_BYTES: int = 5 * 1024 * 1024
+    MAX_INGEST_RECORDS: int = 1000
+
     @property
     def effective_supabase_secret_key(self) -> str | None:
         """Return the configured server-side Supabase secret key."""

@@ -125,3 +125,46 @@ class AuditLogOut(BaseModel):
     outcome: str
     metadata: Dict[str, Any]
     created_at: datetime
+
+
+class AgentCreateRequest(BaseModel):
+    """Administrator-only security agent registration payload."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    agent_name: str = Field(..., min_length=2, max_length=255)
+    agent_type: Literal["wazuh", "snort", "custom"]
+    external_agent_id: str = Field(..., min_length=2, max_length=120)
+    asset_id: UUID | None = None
+    version: str | None = None
+    status: Literal["online", "warning", "offline", "isolated"] = "online"
+
+
+class AgentOut(BaseModel):
+    """Serialized security sensor agent response."""
+
+    id: UUID
+    organization_id: UUID
+    asset_id: UUID | None
+    agent_name: str
+    agent_type: str
+    external_agent_id: str
+    version: str | None
+    status: str
+    last_heartbeat_at: datetime | None
+    created_at: datetime
+
+
+class NotificationOut(BaseModel):
+    """Serialized organization notification record."""
+
+    id: UUID
+    organization_id: UUID
+    recipient_id: UUID | None
+    title: str
+    message: str
+    severity: str
+    link_path: str | None
+    is_read: bool
+    read_at: datetime | None
+    created_at: datetime

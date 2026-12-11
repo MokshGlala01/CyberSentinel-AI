@@ -39,7 +39,7 @@ def test_health_check_endpoint() -> None:
     assert payload["status"] in {"healthy", "degraded"}
     assert payload["service"] == "CyberSentinel AI API"
     assert payload["version"] == "0.1.0"
-    assert payload["phase"] == "Phase 3 - Supabase DB, Auth & RBAC"
+    assert payload["phase"] == "Phase 4 - FastAPI Backend & SIEM Monitoring"
     assert payload["checks"]["api"] == "ok"
     assert payload["checks"]["database"] in {
         "not_configured",

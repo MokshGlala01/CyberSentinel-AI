@@ -19,18 +19,23 @@
 
 ## Phase 3: Supabase Database, Authentication & Authorization *(Complete)*
 
-**Objectives:**
-- SQL migrations covering all 25 multi-tenant tables with UUID PKs, FKs, indexes, check/unique constraints, UTC timestamps, and organization-level isolation (`supabase/migrations/001_initial_schema.sql` through `006_security_policies.sql`) + `supabase/seed.sql`.
-- Row Level Security (RLS) on all 25 tables, immutable `audit_logs` & `chain_of_custody` triggers, anti-privilege-escalation policies, private `evidence` & `reports` storage buckets, and `supabase_realtime` publication.
-- Mermaid ER diagram, Data Dictionary (`docs/DATABASE_SCHEMA.md`), and setup guide (`docs/SUPABASE_SETUP.md`).
-- FastAPI JWT verification (`HS256` + `ES256`/`RS256` JWKS), server-side RBAC (`administrator`, `soc_analyst`, `viewer`), cross-organization isolation, and short-lived signed storage URLs.
-- Frontend Supabase Auth (`@supabase/ssr`), `src/proxy.ts` protected route enforcement, email verification & password recovery/reset routes, profile management, Realtime subscriptions, and Demo Mode fallback.
+- Modular 25-table SQL migrations (`001`–`006`), `seed.sql`, Row Level Security (RLS), anti-privilege-escalation policies, immutable `audit_logs` & `chain_of_custody`, private `evidence` & `reports` buckets, Realtime publication, FastAPI JWT/RBAC, and `@supabase/ssr` authentication flows.
 
 ---
 
-## Phase 4: ML Engine, Security Sensors & Incident Response Automation *(Planned)*
+## Phase 4: FastAPI Backend & Centralized SIEM Security Event Monitoring *(Complete)*
+
+**Objectives:**
+- Modular FastAPI architecture (`repositories/`, `adapters/`, `schemas/`, `services/`, `core/exceptions.py`, `core/rate_limit.py`, Swagger OpenAPI docs).
+- Versioned REST endpoints: `/api/v1/health`, `/api/v1/dashboard`, `/api/v1/events` (`ingest`, `import`, `synthetic-seed`, `export`, `{event_id}`), `/api/v1/alerts`, `/api/v1/assets`, `/api/v1/agents`, `/api/v1/notifications`, `/api/v1/integrations`.
+- Multi-format SIEM log ingestion & normalization (`json`, `csv`, `windows_event`, `linux_auth`, `wazuh`, `snort`, `synthetic`) with SHA-256 deduplication, pagination, search, severity/date/source filters, formula-safe CSV export, and strict live vs. imported vs. synthetic dataset isolation.
+- Isolated 220-event synthetic dataset using RFC 5737 documentation IPs (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`) and API-driven dashboard calculations with explicit non-real-time dataset indicators.
+
+---
+
+## Phase 5: ML Anomaly Engine, Security Sensors & SOAR Automation *(Planned)*
 
 **Objectives:**
 - Connect Scikit-learn anomaly detection pipelines in `ml/` to FastAPI inference endpoints.
-- Integrate **Wazuh**, **Snort**, **Nmap**, and **OWASP ZAP** inside `security-lab/` and deploy **n8n** SOAR playbooks in `automation/`.
+- Integrate live **Wazuh**, **Snort**, **Nmap**, and **OWASP ZAP** inside `security-lab/` and deploy **n8n** SOAR playbooks in `automation/`.
 - Run full end-to-end integration tests, security hardening audit, and production deployment readiness.

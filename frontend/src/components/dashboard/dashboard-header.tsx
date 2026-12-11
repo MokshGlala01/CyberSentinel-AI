@@ -33,7 +33,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useRealtimeSoc } from "@/hooks/use-realtime-soc";
-import { probeBackendHealth } from "@/lib/api";
+import {
+  fetchNotificationsApi,
+  markNotificationReadApi,
+  probeBackendHealth,
+  type NotificationRecord,
+} from "@/lib/api";
 import { DASHBOARD_NAV_ITEMS } from "@/lib/navigation";
 
 interface DashboardHeaderProps {
@@ -63,6 +68,7 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
   const router = useRouter();
   const {
     user,
+    accessToken,
     isDemoMode,
     displayName,
     displayEmail,
@@ -73,6 +79,9 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
     signOut,
   } = useAuth();
   const realtime = useRealtimeSoc();
+  const [liveNotifications, setLiveNotifications] = useState<NotificationRecord[] | null>(
+    null
+  );
   const [unreadCount, setUnreadCount] = useState(DEMO_NOTIFICATIONS.length);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">(
     "checking"
@@ -88,6 +97,24 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (isDemoMode || !accessToken || !activeOrgId) {
+      const id = requestAnimationFrame(() => setLiveNotifications(null));
+      return () => cancelAnimationFrame(id);
+    }
+    let active = true;
+    void fetchNotificationsApi(accessToken, activeOrgId).then((res) => {
+      if (!active) return;
+      if (res.ok && res.data) {
+        setLiveNotifications(res.data);
+        setUnreadCount(res.data.filter((n) => !n.is_read).length);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [accessToken, activeOrgId, isDemoMode, realtime.lastEventAt]);
 
   const currentItem =
     DASHBOARD_NAV_ITEMS.find((item) => item.href === pathname) ?? DASHBOARD_NAV_ITEMS[0];
@@ -217,18 +244,52 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
               </button>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {DEMO_NOTIFICATIONS.map((item) => (
-              <DropdownMenuItem
-                key={item.id}
-                onClick={() => router.push("/dashboard/alerts")}
-                className="flex flex-col items-start gap-0.5 py-2.5"
-              >
-                <span className="text-xs font-medium">{item.title}</span>
-                <span className="text-muted-foreground font-mono text-[11px]">
-                  {item.detail}
-                </span>
-              </DropdownMenuItem>
-            ))}
+            {liveNotifications ? (
+              liveNotifications.length === 0 ? (
+                <div className="text-muted-foreground px-3 py-4 text-center text-xs">
+                  No notifications yet.
+                </div>
+              ) : (
+                liveNotifications.slice(0, 6).map((item) => (
+                  <DropdownMenuItem
+                    key={item.id}
+                    onClick={() => {
+                      if (!item.is_read && accessToken && activeOrgId) {
+                        void markNotificationReadApi(accessToken, item.id, activeOrgId);
+                        setLiveNotifications((prev) =>
+                          prev
+                            ? prev.map((n) =>
+                                n.id === item.id ? { ...n, is_read: true } : n
+                              )
+                            : prev
+                        );
+                        setUnreadCount((c) => Math.max(0, c - 1));
+                      }
+                      router.push(item.link_path ?? "/dashboard/alerts");
+                    }}
+                    className="flex flex-col items-start gap-0.5 py-2.5"
+                  >
+                    <span className="text-xs font-medium">{item.title}</span>
+                    <span className="text-muted-foreground font-mono text-[11px]">
+                      {item.message}
+                    </span>
+                  </DropdownMenuItem>
+                ))
+              )
+            ) : (
+              DEMO_NOTIFICATIONS.map((item) => (
+                <DropdownMenuItem
+                  key={item.id}
+                  onClick={() => router.push("/dashboard/alerts")}
+                  className="flex flex-col items-start gap-0.5 py-2.5"
+                >
+                  <span className="text-xs font-medium">{item.title}</span>
+                  <span className="text-muted-foreground font-mono text-[11px]">
+                    {item.detail}
+                  </span>
+                </DropdownMenuItem>
+              ))
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 

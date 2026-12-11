@@ -8,7 +8,28 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
+from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.rate_limit import RateLimitMiddleware
+
+OPENAPI_TAGS = [
+    {"name": "Health", "description": "Service and database readiness checks"},
+    {"name": "Authentication", "description": "Supabase JWT verification & user profiles"},
+    {"name": "Organizations", "description": "Multi-tenant RBAC membership management"},
+    {"name": "Dashboard", "description": "Database-derived SIEM analytics & posture metrics"},
+    {
+        "name": "SIEM Security Events",
+        "description": "Multi-format log import, normalization, deduplication, search & CSV export",
+    },
+    {
+        "name": "SOC Operations",
+        "description": (
+            "Assets, sensor agents, alerts, incidents, notifications, "
+            "integrations & audit logs"
+        ),
+    },
+    {"name": "Private Storage", "description": "Short-lived signed URLs for private buckets"},
+]
 
 
 @asynccontextmanager
@@ -30,9 +51,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "CyberSentinel AI — An Intelligent Cybersecurity Threat Detection, "
             "Incident Response and Digital Forensics Framework."
         ),
+        openapi_tags=OPENAPI_TAGS,
         docs_url="/docs",
         redoc_url="/redoc",
         lifespan=lifespan,
+    )
+
+    register_exception_handlers(application)
+
+    application.add_middleware(
+        RateLimitMiddleware,
+        enabled=resolved_settings.RATE_LIMIT_ENABLED,
+        max_requests=resolved_settings.RATE_LIMIT_REQUESTS,
+        window_seconds=resolved_settings.RATE_LIMIT_WINDOW_SECONDS,
     )
 
     application.add_middleware(
