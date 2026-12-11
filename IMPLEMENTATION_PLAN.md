@@ -42,7 +42,16 @@
 
 ---
 
-## Phase 6: ML Anomaly Engine, Security Sensors & SOAR Automation *(Planned)*
+## Phase 6: Digital Forensics & Secure Evidence Management *(Complete)*
+
+**Objectives:**
+- Incident-linked forensic investigation cases (`forensic_cases`), forensic notes, and chronological timeline reconstruction across SIEM, alerts, incidents, evidence, and examiner notes.
+- Secure private evidence storage (`evidence_storage.py`, `009_digital_forensics_cases.sql`) enforcing permitted file extensions, executable/script rejection, path-traversal checks, randomized UUID storage keys, backend SHA-256 hashing, MIME/metadata extraction, expiring signed download URLs, and immutable access logs with zero external AI transmission.
+- Deterministic append-only SHA-256 chain-of-custody records, recomputed integrity verification & tamper detection, ReportLab PDF forensic report generation with explicit academic non-admissibility disclaimer, and dedicated Forensics & Evidence dashboard routes.
+
+---
+
+## Phase 7: ML Anomaly Engine, Security Sensors & SOAR Automation *(Planned)*
 
 **Objectives:**
 - Connect Scikit-learn anomaly detection pipelines in `ml/` to FastAPI inference endpoints.

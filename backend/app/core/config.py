@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     RATE_LIMIT_WINDOW_SECONDS: int = 60
     MAX_INGEST_FILE_BYTES: int = 5 * 1024 * 1024
     MAX_INGEST_RECORDS: int = 1000
+    MAX_EVIDENCE_FILE_BYTES: int = 25 * 1024 * 1024
+    EVIDENCE_LOCAL_VAULT_DIR: str = ".local_vault"
 
     @property
     def effective_supabase_secret_key(self) -> str | None:

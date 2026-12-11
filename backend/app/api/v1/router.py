@@ -6,6 +6,7 @@ from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.correlation import router as correlation_router
 from app.api.v1.endpoints.dashboard import router as dashboard_router
 from app.api.v1.endpoints.events import router as events_router
+from app.api.v1.endpoints.forensics import router as forensics_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.soc import router as soc_router
@@ -19,4 +20,5 @@ api_router.include_router(dashboard_router)
 api_router.include_router(events_router)
 api_router.include_router(correlation_router)
 api_router.include_router(soc_router)
+api_router.include_router(forensics_router)
 api_router.include_router(storage_router)

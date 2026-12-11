@@ -1337,3 +1337,389 @@ export function upsertIntegrationApi(
     payload
   );
 }
+
+// =============================================================================
+// Phase 6: Digital Forensics, Evidence Integrity, Custody & ReportLab PDF
+// =============================================================================
+
+export interface ForensicCaseRecord {
+  id: string;
+  organization_id: string;
+  incident_id: string;
+  incident_case_number: string | null;
+  incident_title: string | null;
+  case_number: string;
+  title: string;
+  summary: string | null;
+  status: "open" | "in_analysis" | "verified" | "reported" | "closed";
+  lead_examiner_id: string | null;
+  lead_examiner_name: string | null;
+  evidence_count: number;
+  verified_evidence_count: number;
+  mismatch_evidence_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EvidenceFileRecord {
+  id: string;
+  organization_id: string;
+  case_id: string | null;
+  incident_id: string;
+  original_filename: string;
+  storage_location: string;
+  artifact_type: string;
+  category: string;
+  mime_type: string | null;
+  file_size_bytes: number;
+  sha256_hash: string;
+  uploaded_by: string | null;
+  uploaded_by_name: string | null;
+  collection_timestamp: string;
+  integrity_status: "verified" | "mismatch" | "pending" | "unavailable";
+  last_verified_at: string | null;
+}
+
+export interface ChainOfCustodyEntry {
+  id: string;
+  evidence_file_id: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  action: string;
+  notes: string | null;
+  previous_hash: string;
+  current_hash: string;
+  recorded_at: string;
+}
+
+export interface EvidenceAccessLogEntry {
+  id: string;
+  evidence_file_id: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  access_type: string;
+  ip_address: string | null;
+  details: Record<string, unknown>;
+  accessed_at: string;
+}
+
+export interface EvidenceDetailRecord extends EvidenceFileRecord {
+  metadata: Record<string, unknown>;
+  custody_chain_valid: boolean;
+  custody_chain_issues: string[];
+  chain_of_custody: ChainOfCustodyEntry[];
+  access_history: EvidenceAccessLogEntry[];
+}
+
+export interface EvidenceVerificationResult {
+  evidence_id: string;
+  original_filename: string;
+  integrity_status: "verified" | "mismatch" | "unavailable";
+  hash_matched: boolean;
+  custody_chain_valid: boolean;
+  expected_sha256: string;
+  recomputed_sha256: string | null;
+  custody_chain_issues: string[];
+  verified_at: string;
+  message: string;
+}
+
+export interface EvidenceSignedUrlRecord {
+  evidence_id: string;
+  bucket: string;
+  scoped_path: string;
+  expires_in_seconds: number;
+  signed_url: string;
+}
+
+export interface ReconstructedTimelineEvent {
+  timestamp: string;
+  source: string;
+  event_type: string;
+  description: string;
+  reference_id: string | null;
+}
+
+export interface ForensicNoteRecord {
+  id: string;
+  incident_id: string;
+  forensic_case_id: string | null;
+  author_id: string | null;
+  author_name: string | null;
+  content: string;
+  is_pinned: boolean;
+  created_at: string;
+}
+
+export interface ForensicReportRecord {
+  id: string;
+  organization_id: string;
+  forensic_case_id: string | null;
+  incident_id: string | null;
+  title: string;
+  report_type: string;
+  storage_bucket: string;
+  storage_path: string;
+  generated_by: string | null;
+  generated_by_name: string | null;
+  status: string;
+  created_at: string;
+  download_endpoint: string;
+  academic_disclaimer: string;
+}
+
+export interface ForensicCaseDetailRecord extends ForensicCaseRecord {
+  findings: string | null;
+  limitations: string | null;
+  recommendations: string | null;
+  reconstructed_timeline: ReconstructedTimelineEvent[];
+  evidence_files: EvidenceFileRecord[];
+  notes: ForensicNoteRecord[];
+  reports: ForensicReportRecord[];
+}
+
+export function fetchForensicCasesApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ForensicCaseRecord[]>(
+    `${getApiV1Url()}/forensics/cases`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function createForensicCaseApi(
+  accessToken: string,
+  payload: {
+    incident_id: string;
+    case_number?: string;
+    title: string;
+    summary?: string;
+    lead_examiner_id?: string | null;
+    findings?: string;
+    limitations?: string;
+    recommendations?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ForensicCaseRecord>(
+    `${getApiV1Url()}/forensics/cases`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function fetchForensicCaseDetailApi(
+  accessToken: string,
+  caseId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ForensicCaseDetailRecord>(
+    `${getApiV1Url()}/forensics/cases/${caseId}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function updateForensicCaseApi(
+  accessToken: string,
+  caseId: string,
+  payload: Partial<{
+    status: "open" | "in_analysis" | "verified" | "reported" | "closed";
+    title: string;
+    summary: string;
+    findings: string;
+    limitations: string;
+    recommendations: string;
+  }>,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ForensicCaseRecord>(
+    `${getApiV1Url()}/forensics/cases/${caseId}`,
+    "PATCH",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function addForensicNoteApi(
+  accessToken: string,
+  caseId: string,
+  payload: { content: string; is_pinned?: boolean },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ForensicNoteRecord>(
+    `${getApiV1Url()}/forensics/cases/${caseId}/notes`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function reconstructForensicTimelineApi(
+  accessToken: string,
+  caseId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ReconstructedTimelineEvent[]>(
+    `${getApiV1Url()}/forensics/cases/${caseId}/reconstruct-timeline`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
+
+export function generateForensicReportApi(
+  accessToken: string,
+  caseId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ForensicReportRecord>(
+    `${getApiV1Url()}/forensics/cases/${caseId}/report`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
+
+export async function downloadForensicReportBlobApi(
+  accessToken: string,
+  reportId: string,
+  organizationId?: string | null
+): Promise<{ ok: boolean; blob?: Blob; error?: string }> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/forensics/reports/${reportId}/download`, {
+      method: "GET",
+      headers: buildAuthHeaders(accessToken, organizationId, false),
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return { ok: true, blob: await res.blob() };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Download failed",
+    };
+  }
+}
+
+export function fetchEvidenceListApi(
+  accessToken: string,
+  params: {
+    case_id?: string;
+    incident_id?: string;
+    category?: string;
+    integrity_status?: string;
+    q?: string;
+  } = {},
+  organizationId?: string | null
+) {
+  const sp = new URLSearchParams();
+  if (params.case_id) sp.set("case_id", params.case_id);
+  if (params.incident_id) sp.set("incident_id", params.incident_id);
+  if (params.category && params.category !== "all") sp.set("category", params.category);
+  if (params.integrity_status && params.integrity_status !== "all")
+    sp.set("integrity_status", params.integrity_status);
+  if (params.q) sp.set("q", params.q);
+  const qs = sp.toString();
+  return apiJsonRequest<EvidenceFileRecord[]>(
+    `${getApiV1Url()}/evidence${qs ? `?${qs}` : ""}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export async function uploadEvidenceFileApi(
+  accessToken: string,
+  payload: {
+    file: File;
+    case_id?: string;
+    incident_id?: string;
+    category?: string;
+    notes?: string;
+  },
+  organizationId?: string | null
+): Promise<{ ok: boolean; data?: EvidenceFileRecord; error?: string }> {
+  try {
+    const formData = new FormData();
+    formData.append("file", payload.file);
+    if (payload.case_id) formData.append("case_id", payload.case_id);
+    if (payload.incident_id) formData.append("incident_id", payload.incident_id);
+    if (payload.category) formData.append("category", payload.category);
+    if (payload.notes) formData.append("notes", payload.notes);
+
+    const res = await fetch(`${getApiV1Url()}/evidence/upload`, {
+      method: "POST",
+      headers: buildAuthHeaders(accessToken, organizationId, false),
+      body: formData,
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return { ok: true, data: (await res.json()) as EvidenceFileRecord };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Upload failed",
+    };
+  }
+}
+
+export function fetchEvidenceDetailApi(
+  accessToken: string,
+  evidenceId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<EvidenceDetailRecord>(
+    `${getApiV1Url()}/evidence/${evidenceId}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function verifyEvidenceIntegrityApi(
+  accessToken: string,
+  evidenceId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<EvidenceVerificationResult>(
+    `${getApiV1Url()}/evidence/${evidenceId}/verify`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
+
+export function appendCustodyTransferApi(
+  accessToken: string,
+  evidenceId: string,
+  payload: { action: string; notes: string },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ChainOfCustodyEntry>(
+    `${getApiV1Url()}/evidence/${evidenceId}/custody`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function issueEvidenceSignedUrlApi(
+  accessToken: string,
+  evidenceId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<EvidenceSignedUrlRecord>(
+    `${getApiV1Url()}/evidence/${evidenceId}/signed-url`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
