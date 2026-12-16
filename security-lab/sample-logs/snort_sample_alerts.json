@@ -1,0 +1,58 @@
+[
+  {
+    "event_id": "snort-sample-001",
+    "timestamp": "2026-12-16T08:14:22Z",
+    "sensor": "lab-snort-sensor-01",
+    "gid": 1,
+    "sid": 2100498,
+    "rev": 8,
+    "priority": 1,
+    "class": "Attempted Administrator Privilege Gain",
+    "msg": "GPL ATTACK_RESPONSE id check returned root",
+    "proto": "TCP",
+    "src_addr": "192.168.56.20",
+    "dst_addr": "203.0.113.77"
+  },
+  {
+    "event_id": "snort-sample-002",
+    "timestamp": "2026-12-16T08:17:40Z",
+    "sensor": "lab-snort-sensor-01",
+    "gid": 1,
+    "sid": 2027865,
+    "rev": 4,
+    "priority": 2,
+    "class": "Attempted Information Leak",
+    "msg": "ET SCAN Possible Nmap SYN Port Scan Detected",
+    "proto": "TCP",
+    "src_addr": "198.51.100.55",
+    "dst_addr": "192.168.56.25"
+  },
+  {
+    "event_id": "snort-sample-003",
+    "timestamp": "2026-12-16T08:19:10Z",
+    "sensor": "lab-snort-sensor-01",
+    "gid": 1,
+    "sid": 2010935,
+    "rev": 3,
+    "priority": 3,
+    "class": "Potentially Bad Traffic",
+    "msg": "ET POLICY Suspicious DNS Query for Test C2 Domain",
+    "proto": "UDP",
+    "src_addr": "192.168.56.20",
+    "dst_addr": "198.51.100.53"
+  },
+  {
+    "event_id": "snort-sample-004",
+    "timestamp": "2026-12-16T08:22:55Z",
+    "sensor": "lab-snort-sensor-01",
+    "gid": 1,
+    "sid": 402,
+    "rev": 9,
+    "priority": 4,
+    "class": "Misc activity",
+    "msg": "ICMP Echo Request Sweep in Isolated Lab Subnet",
+    "proto": "ICMP",
+    "src_addr": "192.0.2.88",
+    "dst_addr": "192.168.56.10"
+  }
+]

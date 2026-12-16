@@ -659,3 +659,59 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class VulnerabilityFinding(Base):
+    """Vulnerability finding discovered by Wazuh, Nmap, or OWASP ZAP."""
+
+    __tablename__ = "vulnerability_findings"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    asset_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("assets.id", ondelete="SET NULL"), nullable=True
+    )
+    cve_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    package_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    cvss_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    severity: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="open", nullable=False)
+    discovered_by: Mapped[str] = mapped_column(String(32), default="wazuh", nullable=False)
+    discovered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class IntegrationSyncLog(Base):
+    """Append-only synchronization history for security sensor connectors."""
+
+    __tablename__ = "integration_sync_logs"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    sync_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    events_received: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    events_inserted: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    duplicates_skipped: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    agents_synced: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    vulnerabilities_synced: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    cursor_timestamp: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    details: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    triggered_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )

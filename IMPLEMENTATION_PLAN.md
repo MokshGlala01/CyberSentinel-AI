@@ -51,9 +51,18 @@
 
 ---
 
-## Phase 7: ML Anomaly Engine, Security Sensors & SOAR Automation *(Planned)*
+## Phase 7: Wazuh SIEM & Snort IDS Integration *(Complete)*
+
+**Objectives:**
+- Build server-side **Wazuh Indexer (`:9200`)** and **Wazuh Server API (`:55000`)** connectors with strict TLS & custom CA certificate verification (`WAZUH_CA_CERT`), JWT/Basic auth, agent inventory sync (`assets` + `agents`), incremental `@timestamp` alert/FIM/auth ingestion, CVE vulnerability sync (`vulnerability_findings`), and SHA-256 deduplication (`010_sensor_integrations_sync.sql`).
+- Implement structured **Snort IDS** JSON and fast-alert (`gid:sid:rev`) ingestion with configurable priority-to-severity mapping, duplicate detection, and safe offline sample fallbacks in `security-lab/sample-logs/`.
+- Deliver live API-driven **Integration Health Settings (`/dashboard/integrations`)** and **Network Monitoring & Observed Topology (`/dashboard/network`)** UI alongside isolated VirtualBox lab hardening docs (`docs/SECURITY_INTEGRATIONS.md`).
+
+---
+
+## Phase 8: ML Anomaly Engine, Active Scanners & SOAR Automation *(Planned)*
 
 **Objectives:**
 - Connect Scikit-learn anomaly detection pipelines in `ml/` to FastAPI inference endpoints.
-- Integrate live **Wazuh**, **Snort**, **Nmap**, and **OWASP ZAP** inside `security-lab/` and deploy **n8n** SOAR playbooks in `automation/`.
+- Integrate authorized **Nmap** and **OWASP ZAP** active workers inside `security-lab/` and deploy **n8n** SOAR playbooks in `automation/`.
 - Run full end-to-end integration tests, security hardening audit, and production deployment readiness.

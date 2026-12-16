@@ -79,6 +79,7 @@ security-lab/logs/
 # Logs & OS Artifacts
 logs/
 *.log
+!security-lab/sample-logs/*.log
 .DS_Store
 Thumbs.db
 desktop.ini

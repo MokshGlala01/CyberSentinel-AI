@@ -1726,3 +1726,309 @@ export function issueEvidenceSignedUrlApi(
     organizationId
   );
 }
+
+// =============================================================================
+// Phase 7: Wazuh SIEM, Snort IDS & Network Monitoring API Types and Helpers
+// =============================================================================
+
+export interface IntegrationSyncLogRecord {
+  id: string;
+  provider: string;
+  sync_mode: string;
+  status: string;
+  events_received: number;
+  events_inserted: number;
+  duplicates_skipped: number;
+  agents_synced: number;
+  vulnerabilities_synced: number;
+  cursor_timestamp: string | null;
+  error_message: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface IntegrationConnectorStatusRecord {
+  provider: string;
+  display_name: string;
+  is_enabled: boolean;
+  endpoint_url: string | null;
+  secondary_url: string | null;
+  connection_status: "healthy" | "configured" | "not_configured" | "error";
+  tls_mode: "custom_ca" | "system_ca" | "not_applicable";
+  tls_ca_configured: boolean;
+  credentials_configured: boolean;
+  polling_interval_seconds: number;
+  last_sync_at: string | null;
+  last_cursor_ts: string | null;
+  last_sync_mode: string | null;
+  last_error: string | null;
+  stats: Record<string, number>;
+  severity_mapping: Record<string, string>;
+  config: Record<string, unknown>;
+  recent_logs: IntegrationSyncLogRecord[];
+}
+
+export interface WazuhSyncResponseRecord {
+  provider: string;
+  status: "success" | "partial" | "error";
+  sync_mode: "health_check" | "live_api" | "sample_fallback";
+  indexer_status: string;
+  server_api_status: string;
+  tls_mode: string;
+  events_received: number;
+  events_inserted: number;
+  duplicates_skipped: number;
+  agents_synced: number;
+  vulnerabilities_synced: number;
+  alerts_created: number;
+  incidents_created: number;
+  cursor_timestamp: string | null;
+  message: string;
+  error_message: string | null;
+}
+
+export interface SnortSyncResponseRecord {
+  provider: string;
+  status: "success" | "error";
+  sync_mode: "manual_ingest" | "sample_fallback";
+  events_received: number;
+  events_inserted: number;
+  duplicates_skipped: number;
+  alerts_created: number;
+  incidents_created: number;
+  applied_severity_map: Record<string, string>;
+  message: string;
+  error_message: string | null;
+}
+
+export interface VulnerabilityFindingRecord {
+  id: string;
+  asset_id: string | null;
+  hostname: string | null;
+  cve_id: string;
+  package_name: string | null;
+  cvss_score: number | null;
+  severity: string;
+  status: string;
+  discovered_by: string;
+  discovered_at: string;
+}
+
+export interface NetworkAssetRecord {
+  id: string;
+  hostname: string;
+  ip_address: string;
+  os_family: string | null;
+  asset_type: string;
+  criticality: string;
+  status: string;
+  agent_count: number;
+}
+
+export interface NetworkAgentRecord {
+  id: string;
+  asset_id: string | null;
+  agent_name: string;
+  agent_type: string;
+  external_agent_id: string;
+  version: string | null;
+  status: string;
+  last_heartbeat_at: string | null;
+  os_name: string | null;
+  ip_address: string | null;
+}
+
+export interface NetworkTopologyNodeRecord {
+  id: string;
+  label: string;
+  node_type: "asset" | "sensor" | "external_ip" | "internal_ip";
+  ip_address: string | null;
+  status: string;
+  criticality: string | null;
+  event_count: number;
+}
+
+export interface NetworkTopologyEdgeRecord {
+  source: string;
+  target: string;
+  relation: "monitors" | "observed_traffic";
+  protocol: string | null;
+  event_count: number;
+  max_severity: string;
+}
+
+export interface ObservedNetworkEventRecord {
+  id: string;
+  source: string;
+  hostname: string | null;
+  source_ip: string | null;
+  destination_ip: string | null;
+  protocol: string | null;
+  event_category: string | null;
+  severity: string;
+  rule_id: string | null;
+  description: string | null;
+  ingest_source_type: string;
+  occurred_at: string;
+}
+
+export interface NetworkOverviewRecord {
+  dataset_mode: "live" | "demo";
+  has_live_sensor_telemetry: boolean;
+  has_imported_sample_telemetry: boolean;
+  monitoring_notice: string;
+  summary: {
+    total_assets: number;
+    total_agents: number;
+    online_agents: number;
+    offline_agents: number;
+    observed_network_events: number;
+    total_events_analyzed: number;
+    snort_sensor_active: boolean;
+    wazuh_manager_active: boolean;
+    observed_edges: number;
+  };
+  assets: NetworkAssetRecord[];
+  agents: NetworkAgentRecord[];
+  sensor_health: Array<{
+    sensor_type: string;
+    total: number;
+    online: number;
+    degraded: number;
+    offline: number;
+  }>;
+  protocol_distribution: Array<{ protocol: string; count: number }>;
+  event_trends: Array<{ bucket: string; total: number; high_critical: number }>;
+  observed_events: ObservedNetworkEventRecord[];
+  topology_nodes: NetworkTopologyNodeRecord[];
+  topology_edges: NetworkTopologyEdgeRecord[];
+}
+
+export function fetchIntegrationsStatusApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IntegrationConnectorStatusRecord[]>(
+    `${getApiV1Url()}/integrations/status`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function updateIntegrationConfigApi(
+  accessToken: string,
+  provider: string,
+  payload: {
+    is_enabled: boolean;
+    endpoint_url?: string | null;
+    polling_interval_seconds: number;
+    severity_mapping?: Record<string, string>;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<IntegrationConnectorStatusRecord>(
+    `${getApiV1Url()}/integrations/${provider}/config`,
+    "PUT",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function testWazuhConnectionApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<WazuhSyncResponseRecord>(
+    `${getApiV1Url()}/integrations/wazuh/test`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
+
+export function syncWazuhLiveApi(
+  accessToken: string,
+  payload: {
+    max_events?: number;
+    sync_agents?: boolean;
+    sync_vulnerabilities?: boolean;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<WazuhSyncResponseRecord>(
+    `${getApiV1Url()}/integrations/wazuh/sync`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function importWazuhSampleApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<WazuhSyncResponseRecord>(
+    `${getApiV1Url()}/integrations/wazuh/import-sample`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
+
+export function ingestSnortAlertsApi(
+  accessToken: string,
+  payload: {
+    raw_content: string;
+    log_format?: "auto" | "json" | "fast";
+    ingest_source_type?: "live" | "imported";
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<SnortSyncResponseRecord>(
+    `${getApiV1Url()}/integrations/snort/ingest`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function importSnortSampleApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<SnortSyncResponseRecord>(
+    `${getApiV1Url()}/integrations/snort/import-sample`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchVulnerabilitiesApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<VulnerabilityFindingRecord[]>(
+    `${getApiV1Url()}/integrations/vulnerabilities`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchNetworkOverviewApi(
+  accessToken: string,
+  organizationId?: string | null,
+  datasetMode: "live" | "demo" = "live"
+) {
+  return apiJsonRequest<NetworkOverviewRecord>(
+    `${getApiV1Url()}/network/overview?dataset_mode=${datasetMode}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}

@@ -53,6 +53,15 @@ class Settings(BaseSettings):
     MAX_EVIDENCE_FILE_BYTES: int = 25 * 1024 * 1024
     EVIDENCE_LOCAL_VAULT_DIR: str = ".local_vault"
 
+    # Wazuh Indexer & Server API Configuration (TLS verification always enabled)
+    WAZUH_INDEXER_URL: str | None = None
+    WAZUH_INDEXER_USERNAME: str | None = None
+    WAZUH_INDEXER_PASSWORD: str | None = None
+    WAZUH_CA_CERT: str | None = None
+    WAZUH_API_URL: str | None = None
+    WAZUH_API_USERNAME: str | None = None
+    WAZUH_API_PASSWORD: str | None = None
+
     @property
     def effective_supabase_secret_key(self) -> str | None:
         """Return the configured server-side Supabase secret key."""

@@ -1,0 +1,4 @@
+12/16-08:14:22.114200  [**] [1:2100498:8] GPL ATTACK_RESPONSE id check returned root [**] [Classification: Attempted Administrator Privilege Gain] [Priority: 1] {TCP} 192.168.56.20:4444 -> 203.0.113.77:51812
+12/16-08:17:40.551900  [**] [1:2027865:4] ET SCAN Possible Nmap SYN Port Scan Detected [**] [Classification: Attempted Information Leak] [Priority: 2] {TCP} 198.51.100.55:49210 -> 192.168.56.25:443
+12/16-08:19:10.004120  [**] [1:2010935:3] ET POLICY Suspicious DNS Query for Test C2 Domain [**] [Classification: Potentially Bad Traffic] [Priority: 3] {UDP} 192.168.56.20:54312 -> 198.51.100.53:53
+12/16-08:22:55.812300  [**] [1:402:9] ICMP Echo Request Sweep in Isolated Lab Subnet [**] [Classification: Misc activity] [Priority: 4] {ICMP} 192.0.2.88 -> 192.168.56.10
