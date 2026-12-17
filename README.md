@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # CyberSentinel AI
 
 > **An Intelligent Cybersecurity Threat Detection, Incident Response and Digital Forensics Framework.**  
@@ -10,12 +9,11 @@
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Next.js (App Router), React, TypeScript, Tailwind CSS, Shadcn UI, Motion, Recharts, Lucide React |
-| **Backend** | Python 3.12+ (Docker targets Python 3.12), FastAPI, Pydantic v2, SQLAlchemy 2.x |
-| **Database & Auth** | Supabase PostgreSQL, Supabase Auth (Phase 2) |
-| **Machine Learning** | Scikit-learn, Pandas, NumPy (`ml/`) |
-| **Automation (SOAR)** | n8n (`automation/`) |
-| **Security Integrations** | Wazuh, Snort, Nmap, OWASP ZAP (`security-lab/`) |
+| **Frontend** | Next.js 16 (App Router), React, TypeScript, Tailwind CSS, Shadcn UI, Motion, Recharts, Lucide React |
+| **Backend** | Python 3.12+ (Docker targets Python 3.12), FastAPI, Pydantic v2, SQLAlchemy 2.x, ReportLab |
+| **Database & Auth** | Supabase PostgreSQL (RLS + Realtime + Private Storage), Supabase Auth (JWT + RBAC) |
+| **Machine Learning** | Scikit-learn (`RandomForestClassifier` & `IsolationForest`), Pandas, NumPy, PyArrow, Joblib (`ml/`) |
+| **Security Integrations** | Wazuh SIEM/Indexer, Snort IDS (active); Nmap, OWASP ZAP & n8n SOAR (planned Phase 9+) |
 
 ---
 
@@ -23,13 +21,13 @@
 
 ```text
 CyberSentinel-AI/
-├── frontend/          # Next.js App Router SOC web application
-├── backend/           # Modular FastAPI backend service (/api/v1/health)
-├── ml/                # Scikit-learn / Pandas / NumPy anomaly detection engine
-├── supabase/          # PostgreSQL DDL migrations & Supabase CLI config
+├── frontend/          # Next.js App Router SOC & Forensics console
+├── backend/           # Modular FastAPI service (/api/v1/*)
+├── ml/                # UNSW-NB15 preprocessing, RF & IF training, evaluation & schemas
+├── supabase/          # PostgreSQL DDL migrations (001–011), RLS, triggers & seed.sql
 ├── automation/        # n8n SOAR playbooks and webhook templates
-├── security-lab/      # Wazuh, Snort, Nmap, and OWASP ZAP integration configs
-├── docs/              # Architecture, DB schema, and security integration docs
+├── security-lab/      # Wazuh/Snort sample logs, VirtualBox lab configs & scanner templates
+├── docs/              # Architecture, DB schema, Supabase setup & security integration docs
 ├── docker-compose.yml # Multi-service container orchestration
 ├── IMPLEMENTATION_PLAN.md
 └── PROJECT_STATUS.md
@@ -40,7 +38,7 @@ CyberSentinel-AI/
 ## Prerequisites
 
 - **Node.js** 20+ (LTS) and **npm** 10+
-- **Python** 3.12+ (recommended 3.12 for parity with Docker images)
+- **Python** 3.12+
 - **Git**
 - **Docker Desktop** (optional, for containerized execution)
 
@@ -67,7 +65,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 On **macOS / Linux**:
@@ -77,12 +75,12 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Verify the backend health endpoint:
-- Health check: `http://localhost:8000/api/v1/health`
-- Interactive Swagger docs: `http://localhost:8000/docs`
+Verify the backend health & OpenAPI endpoints:
+- Health check: `http://127.0.0.1:8000/api/v1/health`
+- Interactive Swagger docs: `http://127.0.0.1:8000/docs`
 
 ### 3. Run the Frontend (`frontend/`)
 
@@ -94,53 +92,37 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:3000` to view the CyberSentinel AI Phase 1 System Health Console and live `/api/v1/health` telemetry.
+Open `http://localhost:3000` (or `http://localhost:3000/demo` for Demo Mode).
+
+### 4. Train & Evaluate ML Models (`ml/`)
+
+Place `UNSW_NB15_training-set` and `UNSW_NB15_testing-set` (`.parquet` or `.csv`) in `ml/datasets/`, then run from the project root:
+
+```powershell
+ml\.venv\Scripts\python.exe -m pip install -r ml\requirements.txt
+ml\.venv\Scripts\python.exe ml\train_random_forest.py
+ml\.venv\Scripts\python.exe ml\train_isolation_forest.py
+ml\.venv\Scripts\python.exe ml\evaluate.py
+```
 
 ---
 
 ## Testing, Linting & Formatting
 
-### Frontend (`frontend/`)
+```powershell
+# Frontend (from frontend/)
+npm run format:check
+npm run lint
+npm run typecheck
+npm run build
 
-```bash
-npm run lint          # ESLint check
-npm run format:check  # Prettier formatting check
-npm run typecheck     # TypeScript compiler check
-npm run build         # Production Next.js build
-```
+# Backend (from backend/)
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\ruff.exe check .
 
-### Backend (`backend/`)
-
-```bash
-pytest                # Run FastAPI & health endpoint unit tests
-ruff check .          # Python linter
-```
-
-### Machine Learning (`ml/`)
-
-```bash
-cd ml
-python -m venv .venv
-# Activate .venv, then:
-pip install -r requirements.txt
-pytest                # Run ML baseline detector tests
-ruff check .          # Python linter
-```
-
----
-
-## Docker Compose
-
-Build and start the backend and frontend containers:
-
-```bash
-docker compose up --build
-```
-
-Include n8n automation profile (Phase 4+):
-
-```bash
-docker compose --profile automation up --build
+# ML Engine (from ml/)
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\ruff.exe check .
 ```
 
 ---
@@ -150,8 +132,6 @@ docker compose --profile automation up --build
 - [Implementation Plan](IMPLEMENTATION_PLAN.md)
 - [Project Status](PROJECT_STATUS.md)
 - [System Architecture](docs/ARCHITECTURE.md)
-- [Database Schema Plan](docs/DATABASE_SCHEMA.md)
-- [Security Integrations Blueprint](docs/SECURITY_INTEGRATIONS.md)
-=======
-# CyberSentinel-AI
->>>>>>> f569cc85e89a1899c09d8ae261ff67f0a0051f27
+- [Database Schema & ER Diagram](docs/DATABASE_SCHEMA.md)
+- [Supabase Setup Guide](docs/SUPABASE_SETUP.md)
+- [Security Integrations & VirtualBox Lab](docs/SECURITY_INTEGRATIONS.md)

@@ -9,6 +9,10 @@
 - [005_ml_and_intelligence.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/005_ml_and_intelligence.sql) — Threat indicators, vulnerability_findings, scan_jobs, ml_models, ml_predictions, notifications, automation_workflows, integration_settings
 - [006_security_policies.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/006_security_policies.sql) — RLS policies across all 25 tables, signup trigger, private `evidence` & `reports` buckets, Realtime publication
 - [007_siem_event_normalization.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/007_siem_event_normalization.sql) — Normalized SIEM fields (`hostname`, `protocol`, `event_category`, `rule_id`, `description`, `raw_event_ref`, `dedup_hash`, `ingest_source_type`, `is_synthetic`) and live-vs-synthetic isolation constraints
+- [008_correlation_and_incident_response.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/008_correlation_and_incident_response.sql) — Rule versioning, cooldowns, false-positive metadata, playbook simulation logs, and incident post-review columns
+- [009_digital_forensics_cases.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/009_digital_forensics_cases.sql) — `forensic_cases`, SHA-256 hash-chained `chain_of_custody` (`previous_hash`, `current_hash`), immutable `evidence_access_logs`, and forensic PDF reports
+- [010_sensor_integrations_sync.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/010_sensor_integrations_sync.sql) — Immutable `integration_sync_logs` and indexes for agent telemetry & vulnerability sync
+- [011_ml_threat_detection.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/migrations/011_ml_threat_detection.sql) — Extended `ml_models` and `ml_predictions` (`model_version`, `attack_probability`, `evaluation_status` / `not_evaluated` guards)
 - [seed.sql](file:///c:/Users/Dell/Desktop/CyberSentinel-AI/supabase/seed.sql) — Multi-organization demonstration dataset
 
 ---
@@ -94,6 +98,9 @@ erDiagram
 | 23 | `report_records` | `id` (UUID) | `organization_id` | Generated PDF/JSON report index stored in private `reports` bucket. |
 | 24 | `integration_settings` | `id` (UUID) | `organization_id` | Admin-only connector endpoints (`wazuh`, `snort`, `nmap`, `owasp_zap`, `n8n`, `slack`). |
 | 25 | `audit_logs` | `id` (UUID) | `organization_id` | **Immutable** governance trail (`trg_audit_logs_immutable` blocks UPDATE/DELETE). |
+| 26 | `forensic_cases` | `id` (UUID) | `organization_id` | Incident-linked forensic investigations with reconstructed timeline and report findings (`009`). |
+| 27 | `evidence_access_logs` | `id` (UUID) | `organization_id` | **Immutable** evidence access and SHA-256 verification ledger (`009`). |
+| 28 | `integration_sync_logs` | `id` (UUID) | `organization_id` | **Immutable** Wazuh & Snort synchronization run history and error diagnostics (`010`). |
 
 ---
 
