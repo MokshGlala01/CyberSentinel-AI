@@ -9,6 +9,7 @@ from app.api.v1.endpoints.events import router as events_router
 from app.api.v1.endpoints.forensics import router as forensics_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.integrations import router as integrations_router
+from app.api.v1.endpoints.ml import router as ml_router
 from app.api.v1.endpoints.organizations import router as organizations_router
 from app.api.v1.endpoints.soc import router as soc_router
 from app.api.v1.endpoints.storage import router as storage_router
@@ -23,4 +24,5 @@ api_router.include_router(correlation_router)
 api_router.include_router(soc_router)
 api_router.include_router(forensics_router)
 api_router.include_router(integrations_router)
+api_router.include_router(ml_router)
 api_router.include_router(storage_router)

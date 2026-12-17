@@ -1,0 +1,368 @@
+{
+  "model_name": "unsw_nb15_isolation_forest",
+  "version": "1.0.0",
+  "algorithm": "IsolationForest",
+  "model_type": "anomaly_detection",
+  "dataset_name": "UNSW-NB15 (Normal Baseline Subset)",
+  "artifact_path": "C:\\Users\\Dell\\Desktop\\CyberSentinel-AI\\ml\\models\\isolation_forest_unsw_nb15_v1.joblib",
+  "artifact_size_bytes": 610359,
+  "trained_at": "2026-12-17T13:02:21.628655+00:00",
+  "metrics": {
+    "accuracy": 0.73132,
+    "precision": 0.784609,
+    "recall": 0.705771,
+    "f1_score": 0.743105,
+    "roc_auc": 0.786337,
+    "false_positive_rate": 0.237378,
+    "confusion_matrix": {
+      "tn": 28217,
+      "fp": 8783,
+      "fn": 13338,
+      "tp": 31994
+    },
+    "roc_curve": [
+      {
+        "fpr": 0.0,
+        "tpr": 0.0,
+        "threshold": 1.0
+      },
+      {
+        "fpr": 0.0186,
+        "tpr": 0.3743,
+        "threshold": 0.8726
+      },
+      {
+        "fpr": 0.0478,
+        "tpr": 0.4352,
+        "threshold": 0.7709
+      },
+      {
+        "fpr": 0.0712,
+        "tpr": 0.4852,
+        "threshold": 0.7118
+      },
+      {
+        "fpr": 0.0882,
+        "tpr": 0.5477,
+        "threshold": 0.6676
+      },
+      {
+        "fpr": 0.1189,
+        "tpr": 0.5779,
+        "threshold": 0.6273
+      },
+      {
+        "fpr": 0.1413,
+        "tpr": 0.6269,
+        "threshold": 0.5834
+      },
+      {
+        "fpr": 0.1654,
+        "tpr": 0.6432,
+        "threshold": 0.5441
+      },
+      {
+        "fpr": 0.2086,
+        "tpr": 0.6707,
+        "threshold": 0.5146
+      },
+      {
+        "fpr": 0.2342,
+        "tpr": 0.7042,
+        "threshold": 0.4797
+      },
+      {
+        "fpr": 0.2525,
+        "tpr": 0.7142,
+        "threshold": 0.4369
+      },
+      {
+        "fpr": 0.2718,
+        "tpr": 0.7234,
+        "threshold": 0.4039
+      },
+      {
+        "fpr": 0.2914,
+        "tpr": 0.7319,
+        "threshold": 0.3804
+      },
+      {
+        "fpr": 0.3145,
+        "tpr": 0.7407,
+        "threshold": 0.3621
+      },
+      {
+        "fpr": 0.3368,
+        "tpr": 0.7492,
+        "threshold": 0.3475
+      },
+      {
+        "fpr": 0.3552,
+        "tpr": 0.7576,
+        "threshold": 0.3368
+      },
+      {
+        "fpr": 0.374,
+        "tpr": 0.7663,
+        "threshold": 0.3276
+      },
+      {
+        "fpr": 0.3946,
+        "tpr": 0.7755,
+        "threshold": 0.3185
+      },
+      {
+        "fpr": 0.4098,
+        "tpr": 0.786,
+        "threshold": 0.3105
+      },
+      {
+        "fpr": 0.4229,
+        "tpr": 0.798,
+        "threshold": 0.3019
+      },
+      {
+        "fpr": 0.4397,
+        "tpr": 0.8074,
+        "threshold": 0.2892
+      },
+      {
+        "fpr": 0.4644,
+        "tpr": 0.8141,
+        "threshold": 0.2755
+      },
+      {
+        "fpr": 0.4922,
+        "tpr": 0.82,
+        "threshold": 0.2627
+      },
+      {
+        "fpr": 0.5214,
+        "tpr": 0.8258,
+        "threshold": 0.2505
+      },
+      {
+        "fpr": 0.5473,
+        "tpr": 0.8321,
+        "threshold": 0.2366
+      },
+      {
+        "fpr": 0.5623,
+        "tpr": 0.8416,
+        "threshold": 0.2193
+      },
+      {
+        "fpr": 0.5773,
+        "tpr": 0.8511,
+        "threshold": 0.2
+      },
+      {
+        "fpr": 0.5954,
+        "tpr": 0.8599,
+        "threshold": 0.1725
+      },
+      {
+        "fpr": 0.6182,
+        "tpr": 0.8689,
+        "threshold": 0.1393
+      },
+      {
+        "fpr": 0.6434,
+        "tpr": 0.8774,
+        "threshold": 0.1174
+      },
+      {
+        "fpr": 0.6714,
+        "tpr": 0.8849,
+        "threshold": 0.1023
+      },
+      {
+        "fpr": 0.6959,
+        "tpr": 0.8931,
+        "threshold": 0.0902
+      },
+      {
+        "fpr": 0.7221,
+        "tpr": 0.9005,
+        "threshold": 0.0807
+      },
+      {
+        "fpr": 0.7484,
+        "tpr": 0.9082,
+        "threshold": 0.0721
+      },
+      {
+        "fpr": 0.7745,
+        "tpr": 0.9156,
+        "threshold": 0.0652
+      },
+      {
+        "fpr": 0.7988,
+        "tpr": 0.9235,
+        "threshold": 0.0589
+      },
+      {
+        "fpr": 0.8226,
+        "tpr": 0.9317,
+        "threshold": 0.0537
+      },
+      {
+        "fpr": 0.8473,
+        "tpr": 0.9399,
+        "threshold": 0.0487
+      },
+      {
+        "fpr": 0.8729,
+        "tpr": 0.9471,
+        "threshold": 0.044
+      },
+      {
+        "fpr": 0.8971,
+        "tpr": 0.9546,
+        "threshold": 0.0394
+      },
+      {
+        "fpr": 0.919,
+        "tpr": 0.9627,
+        "threshold": 0.0353
+      },
+      {
+        "fpr": 0.9377,
+        "tpr": 0.9717,
+        "threshold": 0.0309
+      },
+      {
+        "fpr": 0.955,
+        "tpr": 0.9814,
+        "threshold": 0.0263
+      },
+      {
+        "fpr": 0.9708,
+        "tpr": 0.9912,
+        "threshold": 0.0208
+      },
+      {
+        "fpr": 1.0,
+        "tpr": 1.0,
+        "threshold": 0.0
+      }
+    ],
+    "feature_importance": [],
+    "training_duration_seconds": 1.8855,
+    "test_samples": 82332,
+    "selected_hyperparameters": {
+      "n_estimators": 150,
+      "contamination": 0.1,
+      "max_samples": 512
+    },
+    "validation_roc_auc": 0.641965,
+    "hyperparameter_trials": [
+      {
+        "params": {
+          "n_estimators": 150,
+          "contamination": 0.05,
+          "max_samples": 256
+        },
+        "validation_roc_auc": 0.636769,
+        "trial_seconds": 1.3795
+      },
+      {
+        "params": {
+          "n_estimators": 150,
+          "contamination": 0.1,
+          "max_samples": 512
+        },
+        "validation_roc_auc": 0.641965,
+        "trial_seconds": 1.6231
+      },
+      {
+        "params": {
+          "n_estimators": 200,
+          "contamination": 0.15,
+          "max_samples": 512
+        },
+        "validation_roc_auc": 0.640061,
+        "trial_seconds": 2.17
+      }
+    ],
+    "train_normal_samples": 48894,
+    "anomaly_score_threshold": 0.4719,
+    "anomaly_score_distribution": [
+      {
+        "bin_label": "0.0-0.1",
+        "min_score": 0.0,
+        "max_score": 0.1,
+        "normal_count": 12011,
+        "attack_count": 5146
+      },
+      {
+        "bin_label": "0.1-0.2",
+        "min_score": 0.1,
+        "max_score": 0.2,
+        "normal_count": 3629,
+        "attack_count": 1604
+      },
+      {
+        "bin_label": "0.2-0.3",
+        "min_score": 0.2,
+        "max_score": 0.3,
+        "normal_count": 5621,
+        "attack_count": 2325
+      },
+      {
+        "bin_label": "0.3-0.4",
+        "min_score": 0.3,
+        "max_score": 0.4,
+        "normal_count": 5561,
+        "attack_count": 3412
+      },
+      {
+        "bin_label": "0.4-0.5",
+        "min_score": 0.4,
+        "max_score": 0.5,
+        "normal_count": 1792,
+        "attack_count": 1212
+      },
+      {
+        "bin_label": "0.5-0.6",
+        "min_score": 0.5,
+        "max_score": 0.6,
+        "normal_count": 3565,
+        "attack_count": 3625
+      },
+      {
+        "bin_label": "0.6-0.7",
+        "min_score": 0.6,
+        "max_score": 0.7,
+        "normal_count": 2036,
+        "attack_count": 5461
+      },
+      {
+        "bin_label": "0.7-0.8",
+        "min_score": 0.7,
+        "max_score": 0.8,
+        "normal_count": 1198,
+        "attack_count": 3782
+      },
+      {
+        "bin_label": "0.8-0.9",
+        "min_score": 0.8,
+        "max_score": 0.9,
+        "normal_count": 1020,
+        "attack_count": 3570
+      },
+      {
+        "bin_label": "0.9-1.0",
+        "min_score": 0.9,
+        "max_score": 1.0,
+        "normal_count": 567,
+        "attack_count": 15195
+      }
+    ]
+  },
+  "limitations": [
+    "Trained exclusively on Normal UNSW-NB15 network-flow baselines; flags statistical deviations rather than signature-verified attack families.",
+    "High sensitivity to flow-rate spikes can increase false positives under sudden benign traffic bursts.",
+    "Requires exact 34 UNSW-NB15 flow features; raw Wazuh/Snort log payloads missing flow statistics are rejected as Not Evaluated."
+  ]
+}

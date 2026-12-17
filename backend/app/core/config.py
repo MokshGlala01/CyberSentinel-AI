@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     WAZUH_API_USERNAME: str | None = None
     WAZUH_API_PASSWORD: str | None = None
 
+    # ML Threat Detection Artifacts (Phase 8)
+    ML_MODELS_DIR: str = "../ml/models"
+    ML_EVALUATION_PATH: str = "../ml/evaluation/model_evaluation_report.json"
+
     @property
     def effective_supabase_secret_key(self) -> str | None:
         """Return the configured server-side Supabase secret key."""

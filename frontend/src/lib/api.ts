@@ -2032,3 +2032,222 @@ export function fetchNetworkOverviewApi(
     organizationId
   );
 }
+
+// =============================================================================
+// Phase 8: ML Threat Detection API Types and Helpers
+// =============================================================================
+
+export interface MLModelInfoRecord {
+  id: string | null;
+  name: string;
+  version: string;
+  algorithm: string;
+  model_type: "supervised_classification" | "anomaly_detection";
+  dataset_name: string;
+  artifact_path: string;
+  artifact_available: boolean;
+  is_active: boolean;
+  trained_at: string | null;
+  feature_count: number;
+  feature_schema: Array<{ name: string; dtype: string; kind: string; required: string }>;
+  limitations: string[];
+}
+
+export interface MLConfusionMatrix {
+  tn: number;
+  fp: number;
+  fn: number;
+  tp: number;
+}
+
+export interface MLRocPoint {
+  fpr: number;
+  tpr: number;
+  threshold: number;
+}
+
+export interface MLFeatureImportance {
+  feature: string;
+  importance: number;
+}
+
+export interface MLAnomalyDistributionBin {
+  bin_label: string;
+  min_score: number;
+  max_score: number;
+  normal_count: number;
+  attack_count: number;
+}
+
+export interface MLModelMetricsBlock {
+  model_name: string;
+  version: string;
+  algorithm: string;
+  model_type: string;
+  dataset_name: string;
+  artifact_path: string;
+  trained_at: string;
+  limitations: string[];
+  metrics: {
+    accuracy: number;
+    precision: number;
+    recall: number;
+    f1_score: number;
+    roc_auc: number | null;
+    false_positive_rate: number;
+    confusion_matrix: MLConfusionMatrix;
+    roc_curve: MLRocPoint[];
+    feature_importance: MLFeatureImportance[];
+    training_duration_seconds: number;
+    test_samples: number;
+    train_samples?: number;
+    selected_hyperparameters?: Record<string, unknown>;
+    anomaly_score_threshold?: number;
+    anomaly_score_distribution?: MLAnomalyDistributionBin[];
+  };
+}
+
+export interface MLMetricsReportRecord {
+  artifacts_ready: boolean;
+  dataset: Record<string, unknown>;
+  models: {
+    random_forest?: MLModelMetricsBlock;
+    isolation_forest?: MLModelMetricsBlock;
+  };
+  sample_flow_records: {
+    normal_sample?: Record<string, string | number>;
+    attack_sample?: Record<string, string | number>;
+  };
+  notice: string | null;
+}
+
+export interface MLPredictionRecord {
+  id: string;
+  organization_id: string;
+  model_id: string | null;
+  event_id: string | null;
+  model_name: string | null;
+  model_version: string | null;
+  prediction_type: "classification" | "anomaly" | "unsupported";
+  predicted_label: string | null;
+  attack_probability: number | null;
+  anomaly_score: number;
+  is_anomaly: boolean;
+  input_reference: string | null;
+  evaluation_status: "evaluated" | "not_evaluated";
+  not_evaluated_reason: string | null;
+  rule_based_severity: string | null;
+  feature_contributions: Record<string, unknown>;
+  predicted_at: string;
+}
+
+export interface MLBatchPredictionResponseRecord {
+  model_name: string;
+  model_version: string;
+  prediction_type: "classification" | "anomaly";
+  total_records: number;
+  flagged_count: number;
+  predictions: MLPredictionRecord[];
+  advisory_notice: string;
+}
+
+export function fetchMlModelsApi(accessToken: string, organizationId?: string | null) {
+  return apiJsonRequest<MLModelInfoRecord[]>(
+    `${getApiV1Url()}/ml/models`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchMlMetricsApi(accessToken: string, organizationId?: string | null) {
+  return apiJsonRequest<MLMetricsReportRecord>(
+    `${getApiV1Url()}/ml/metrics`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchMlPredictionsApi(
+  accessToken: string,
+  organizationId?: string | null,
+  limit: number = 50
+) {
+  return apiJsonRequest<MLPredictionRecord[]>(
+    `${getApiV1Url()}/ml/predictions?limit=${limit}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function runMlPredictApi(
+  accessToken: string,
+  records: Array<Record<string, string | number>>,
+  inputReferences?: string[],
+  organizationId?: string | null
+) {
+  return apiJsonRequest<MLBatchPredictionResponseRecord>(
+    `${getApiV1Url()}/ml/predict`,
+    "POST",
+    accessToken,
+    organizationId,
+    { records, input_references: inputReferences }
+  );
+}
+
+export function runMlAnomalyApi(
+  accessToken: string,
+  records: Array<Record<string, string | number>>,
+  inputReferences?: string[],
+  organizationId?: string | null
+) {
+  return apiJsonRequest<MLBatchPredictionResponseRecord>(
+    `${getApiV1Url()}/ml/anomaly`,
+    "POST",
+    accessToken,
+    organizationId,
+    { records, input_references: inputReferences }
+  );
+}
+
+export async function uploadMlCsvBatchApi(
+  accessToken: string,
+  file: File,
+  mode: "classification" | "anomaly" = "classification",
+  organizationId?: string | null
+): Promise<{ ok: boolean; data?: MLBatchPredictionResponseRecord; error?: string }> {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`${getApiV1Url()}/ml/predict-csv?mode=${mode}`, {
+      method: "POST",
+      headers: buildAuthHeaders(accessToken, organizationId, false),
+      body: formData,
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return {
+      ok: true,
+      data: (await res.json()) as MLBatchPredictionResponseRecord,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "CSV upload failed",
+    };
+  }
+}
+
+export function evaluateSiemEventMlApi(
+  accessToken: string,
+  eventId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<MLPredictionRecord>(
+    `${getApiV1Url()}/ml/evaluate-siem-event/${eventId}`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}

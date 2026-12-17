@@ -60,9 +60,17 @@
 
 ---
 
-## Phase 8: ML Anomaly Engine, Active Scanners & SOAR Automation *(Planned)*
+## Phase 8: Machine Learning-Based Threat Detection *(Complete)*
 
 **Objectives:**
-- Connect Scikit-learn anomaly detection pipelines in `ml/` to FastAPI inference endpoints.
+- Build reproducible Scikit-learn **Random Forest** (supervised intrusion classification) and **Isolation Forest** (unsupervised anomaly detection) pipelines on UNSW-NB15 (`ml/preprocessing/`, `ml/training/`, `ml/evaluation/`, `ml/models/`).
+- Enforce train-only fitting (`seed=42`), strict 34-feature flow schema validation, and explicit `Not Evaluated` handling for incompatible Wazuh/Snort alert schemas.
+- Expose FastAPI `/api/v1/ml/*` endpoints (`011_ml_threat_detection.sql`), CSV batch scoring, prediction persistence, and interactive AI Detection visualizations (`/dashboard/ai-detection`).
+
+---
+
+## Phase 9: Active Reconnaissance & SOAR Automation *(Planned)*
+
+**Objectives:**
 - Integrate authorized **Nmap** and **OWASP ZAP** active workers inside `security-lab/` and deploy **n8n** SOAR playbooks in `automation/`.
 - Run full end-to-end integration tests, security hardening audit, and production deployment readiness.

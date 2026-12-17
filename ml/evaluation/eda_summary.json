@@ -1,0 +1,162 @@
+{
+  "dataset_name": "UNSW-NB15",
+  "feature_count": 34,
+  "categorical_features": [
+    "proto",
+    "service",
+    "state"
+  ],
+  "numeric_features": [
+    "dur",
+    "spkts",
+    "dpkts",
+    "sbytes",
+    "dbytes",
+    "rate",
+    "sload",
+    "dload",
+    "sloss",
+    "dloss",
+    "sinpkt",
+    "dinpkt",
+    "sjit",
+    "djit",
+    "swin",
+    "stcpb",
+    "dtcpb",
+    "dwin",
+    "tcprtt",
+    "synack",
+    "ackdat",
+    "smean",
+    "dmean",
+    "trans_depth",
+    "response_body_len",
+    "ct_src_dport_ltm",
+    "ct_dst_sport_ltm",
+    "is_ftp_login",
+    "ct_ftp_cmd",
+    "ct_flw_http_mthd",
+    "is_sm_ips_ports"
+  ],
+  "cleaning_stats": {
+    "train_initial_rows": 175341,
+    "train_retained_rows": 92357,
+    "train_duplicates_removed": 82984,
+    "train_missing_cells": 0,
+    "test_initial_rows": 82332,
+    "test_retained_rows": 82332,
+    "test_duplicates_removed": 0,
+    "test_missing_cells": 0
+  },
+  "train_label_distribution": {
+    "0": 48894,
+    "1": 43463
+  },
+  "test_label_distribution": {
+    "1": 45332,
+    "0": 37000
+  },
+  "attack_category_distribution_train": {
+    "Normal": 48894,
+    "Exploits": 18570,
+    "Fuzzers": 13305,
+    "Reconnaissance": 5238,
+    "DoS": 2783,
+    "Generic": 1590,
+    "Shellcode": 929,
+    "Analysis": 467,
+    "Backdoor": 464,
+    "Worms": 117
+  },
+  "top_categorical_values_train": {
+    "proto": {
+      "tcp": 75636,
+      "udp": 15108,
+      "arp": 591,
+      "ospf": 194,
+      "sctp": 59,
+      "unas": 57,
+      "igmp": 15,
+      "icmp": 12
+    },
+    "service": {
+      "none": 53692,
+      "http": 17937,
+      "dns": 7178,
+      "smtp": 5018,
+      "ftp-data": 3282,
+      "ftp": 2685,
+      "ssh": 1295,
+      "pop3": 1104
+    },
+    "state": {
+      "FIN": 74178,
+      "CON": 10852,
+      "INT": 6808,
+      "REQ": 424,
+      "RST": 83,
+      "ECO": 9,
+      "PAR": 1,
+      "URN": 1
+    }
+  },
+  "key_numeric_summary_train": {
+    "dur": {
+      "mean": 1.3682,
+      "std": 5.1131,
+      "p50": 0.4803,
+      "p95": 3.4952,
+      "max": 60.0
+    },
+    "spkts": {
+      "mean": 34.4813,
+      "std": 186.8107,
+      "p50": 10.0,
+      "p95": 90.0,
+      "max": 9616.0
+    },
+    "dpkts": {
+      "mean": 34.7986,
+      "std": 143.9545,
+      "p50": 10.0,
+      "p95": 92.0,
+      "max": 10974.0
+    },
+    "sbytes": {
+      "mean": 15950.0841,
+      "std": 240356.3138,
+      "p50": 1066.0,
+      "p95": 37210.0,
+      "max": 12965233.0
+    },
+    "dbytes": {
+      "mean": 27417.8914,
+      "std": 188585.4391,
+      "p50": 764.0,
+      "p95": 63516.0,
+      "max": 14655550.0
+    },
+    "rate": {
+      "mean": 14240.8683,
+      "std": 68436.7407,
+      "p50": 59.0235,
+      "p95": 100000.0,
+      "max": 1000000.0
+    },
+    "sload": {
+      "mean": 31535150.3648,
+      "std": 195443078.6181,
+      "p50": 31638.3535,
+      "p95": 88888888.0,
+      "max": 5988000256.0
+    },
+    "dload": {
+      "mean": 1259570.7953,
+      "std": 3222680.6048,
+      "p50": 12449.8701,
+      "p95": 9595747.2,
+      "max": 22422730.0
+    }
+  }
+}

@@ -65,8 +65,12 @@ supabase/.branches/
 ml/artifacts/*.pkl
 ml/artifacts/*.joblib
 ml/artifacts/*.onnx
+ml/models/*.joblib
+ml/models/*.pkl
 ml/data/raw/
 ml/data/processed/
+ml/datasets/*.csv
+ml/datasets/*.parquet
 *.pcap
 *.pcapng
 

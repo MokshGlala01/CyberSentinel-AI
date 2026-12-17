@@ -715,3 +715,71 @@ class IntegrationSyncLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class MLModel(Base):
+    """Registered ML threat detection or anomaly detection model artifact."""
+
+    __tablename__ = "ml_models"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    algorithm: Mapped[str] = mapped_column(String(64), default="IsolationForest", nullable=False)
+    model_type: Mapped[str] = mapped_column(
+        String(64), default="anomaly_detection", nullable=False
+    )
+    dataset_name: Mapped[str] = mapped_column(String(120), default="UNSW-NB15", nullable=False)
+    artifact_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    metrics: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    feature_schema: Mapped[List[Dict[str, Any]]] = mapped_column(
+        JSON, default=list, nullable=False
+    )
+    limitations: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    trained_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class MLPrediction(Base):
+    """Stored ML prediction or unsupported schema evaluation audit record."""
+
+    __tablename__ = "ml_predictions"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    model_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("ml_models.id", ondelete="CASCADE"), nullable=True
+    )
+    event_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("security_events.id", ondelete="CASCADE"), nullable=True
+    )
+    model_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    prediction_type: Mapped[str] = mapped_column(String(32), default="anomaly", nullable=False)
+    predicted_label: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    attack_probability: Mapped[float | None] = mapped_column(Float, nullable=True)
+    anomaly_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    is_anomaly: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    input_reference: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    evaluation_status: Mapped[str] = mapped_column(
+        String(32), default="evaluated", nullable=False
+    )
+    not_evaluated_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    feature_contributions: Mapped[Dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
+    created_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    predicted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
