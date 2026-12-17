@@ -1,0 +1,215 @@
+{
+  "dataset": "UNSW-NB15",
+  "feature_count": 34,
+  "features": [
+    {
+      "name": "proto",
+      "dtype": "string",
+      "kind": "categorical",
+      "required": "true"
+    },
+    {
+      "name": "service",
+      "dtype": "string",
+      "kind": "categorical",
+      "required": "true"
+    },
+    {
+      "name": "state",
+      "dtype": "string",
+      "kind": "categorical",
+      "required": "true"
+    },
+    {
+      "name": "dur",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "spkts",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "dpkts",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "sbytes",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "dbytes",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "rate",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "sload",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "dload",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "sloss",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "dloss",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "sinpkt",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "dinpkt",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "sjit",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "djit",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "swin",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "stcpb",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "dtcpb",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "dwin",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "tcprtt",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "synack",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "ackdat",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "smean",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "dmean",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "trans_depth",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "response_body_len",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "ct_src_dport_ltm",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "ct_dst_sport_ltm",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "is_ftp_login",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "ct_ftp_cmd",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "ct_flw_http_mthd",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    },
+    {
+      "name": "is_sm_ips_ports",
+      "dtype": "float64",
+      "kind": "numeric",
+      "required": "true"
+    }
+  ],
+  "excluded_leakage_columns": [
+    "id",
+    "label",
+    "attack_cat"
+  ]
+}

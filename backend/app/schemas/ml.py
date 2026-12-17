@@ -12,7 +12,49 @@ from pydantic import BaseModel, ConfigDict, Field
 class NetworkFlowFeatures(BaseModel):
     """Exact 34 UNSW-NB15 network-flow features required for ML inference."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [
+                {
+                    "proto": "ospf",
+                    "service": "none",
+                    "state": "INT",
+                    "dur": 0.921987,
+                    "spkts": 20.0,
+                    "dpkts": 0.0,
+                    "sbytes": 1280.0,
+                    "dbytes": 0.0,
+                    "rate": 20.6077,
+                    "sload": 10551.125,
+                    "dload": 0.0,
+                    "sloss": 0.0,
+                    "dloss": 0.0,
+                    "sinpkt": 48.5256,
+                    "dinpkt": 0.0,
+                    "sjit": 52.2538,
+                    "djit": 0.0,
+                    "swin": 0.0,
+                    "stcpb": 0.0,
+                    "dtcpb": 0.0,
+                    "dwin": 0.0,
+                    "tcprtt": 0.0,
+                    "synack": 0.0,
+                    "ackdat": 0.0,
+                    "smean": 64.0,
+                    "dmean": 0.0,
+                    "trans_depth": 0.0,
+                    "response_body_len": 0.0,
+                    "ct_src_dport_ltm": 1.0,
+                    "ct_dst_sport_ltm": 1.0,
+                    "is_ftp_login": 0.0,
+                    "ct_ftp_cmd": 0.0,
+                    "ct_flw_http_mthd": 0.0,
+                    "is_sm_ips_ports": 0.0,
+                }
+            ]
+        },
+    )
 
     proto: str = Field(..., min_length=1, max_length=32)
     service: str = Field(..., min_length=1, max_length=64)

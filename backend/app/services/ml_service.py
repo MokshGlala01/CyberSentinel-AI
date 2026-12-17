@@ -65,12 +65,28 @@ NUMERIC_FEATURES = (
 ALL_FLOW_FEATURES = (*CATEGORICAL_FEATURES, *NUMERIC_FEATURES)
 
 MODEL_FILENAMES = {
+    "random_forest": "random_forest.joblib",
+    "isolation_forest": "isolation_forest.joblib",
+}
+MODEL_FALLBACK_FILENAMES = {
     "random_forest": "random_forest_unsw_nb15_v1.joblib",
     "isolation_forest": "isolation_forest_unsw_nb15_v1.joblib",
 }
 
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
 _ARTIFACT_CACHE: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+
+
+def _resolve_model_file(models_dir: Path, key: str) -> tuple[str, Path]:
+    primary_name = MODEL_FILENAMES[key]
+    primary_path = models_dir / primary_name
+    if primary_path.is_file():
+        return primary_name, primary_path
+    fallback_name = MODEL_FALLBACK_FILENAMES[key]
+    fallback_path = models_dir / fallback_name
+    if fallback_path.is_file():
+        return fallback_name, fallback_path
+    return primary_name, primary_path
 
 
 def resolve_backend_relative_path(raw_path: str) -> Path:
@@ -281,8 +297,8 @@ class MLDetectionService:
             },
         }
 
-        for key, filename in MODEL_FILENAMES.items():
-            path = models_dir / filename
+        for key in MODEL_FILENAMES:
+            filename, path = _resolve_model_file(models_dir, key)
             if path.is_file():
                 bundle = _load_joblib_bundle(path)
                 db_row = _ensure_registered_model(
@@ -336,6 +352,13 @@ class MLDetectionService:
     def get_evaluation_metrics(self, settings: Settings) -> MLMetricsOut:
         eval_path = resolve_backend_relative_path(settings.ML_EVALUATION_PATH)
         if not eval_path.is_file():
+            alt_path = (
+                resolve_backend_relative_path(settings.ML_MODELS_DIR)
+                / "evaluation_metrics.json"
+            )
+            if alt_path.is_file():
+                eval_path = alt_path
+        if not eval_path.is_file():
             return MLMetricsOut(
                 artifacts_ready=False,
                 notice=(
@@ -365,8 +388,8 @@ class MLDetectionService:
         ip_address: str | None = None,
     ) -> MLBatchPredictionResponse:
         models_dir = resolve_backend_relative_path(settings.ML_MODELS_DIR)
-        filename = MODEL_FILENAMES["random_forest"]
-        bundle = _load_joblib_bundle(models_dir / filename)
+        filename, model_path = _resolve_model_file(models_dir, "random_forest")
+        bundle = _load_joblib_bundle(model_path)
         df = _records_to_validated_df(records)
 
         if event_id is not None:
@@ -476,8 +499,8 @@ class MLDetectionService:
         ip_address: str | None = None,
     ) -> MLBatchPredictionResponse:
         models_dir = resolve_backend_relative_path(settings.ML_MODELS_DIR)
-        filename = MODEL_FILENAMES["isolation_forest"]
-        bundle = _load_joblib_bundle(models_dir / filename)
+        filename, model_path = _resolve_model_file(models_dir, "isolation_forest")
+        bundle = _load_joblib_bundle(model_path)
         df = _records_to_validated_df(records)
 
         if event_id is not None:

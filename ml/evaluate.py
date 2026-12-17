@@ -30,8 +30,12 @@ def evaluate_serialized_models(ml_root: Path | None = None) -> Dict[str, Any]:
     split = load_unsw_nb15(root / "datasets")
     eda_summary = run_eda(split, output_path=root / "evaluation" / "eda_summary.json")
 
-    rf_path = root / "models" / "random_forest_unsw_nb15_v1.joblib"
-    iso_path = root / "models" / "isolation_forest_unsw_nb15_v1.joblib"
+    rf_path = root / "models" / "random_forest.joblib"
+    if not rf_path.is_file():
+        rf_path = root / "models" / "random_forest_unsw_nb15_v1.joblib"
+    iso_path = root / "models" / "isolation_forest.joblib"
+    if not iso_path.is_file():
+        iso_path = root / "models" / "isolation_forest_unsw_nb15_v1.joblib"
     if not rf_path.is_file() or not iso_path.is_file():
         raise FileNotFoundError(
             "Serialized models not found in ml/models/. Run train_random_forest.py and "
@@ -123,6 +127,57 @@ def evaluate_serialized_models(ml_root: Path | None = None) -> Dict[str, Any]:
         "sample_flow_records": sample_flows,
     }
     save_evaluation_report(report, root / "evaluation" / "model_evaluation_report.json")
+    save_evaluation_report(report, root / "models" / "evaluation_metrics.json")
+
+    schema_file = root / "models" / "feature_schema.json"
+    schema_file.write_text(
+        json.dumps(
+            {
+                "dataset": "UNSW-NB15",
+                "feature_count": len(rf_bundle.get("feature_schema") or []),
+                "features": rf_bundle.get("feature_schema") or [],
+                "excluded_leakage_columns": ["id", "label", "attack_cat"],
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    metadata_file = root / "models" / "model_metadata.json"
+    metadata_file.write_text(
+        json.dumps(
+            {
+                "trusted_origin": "CyberSentinel AI ML Training Pipeline",
+                "dataset": "UNSW-NB15",
+                "models": [
+                    {
+                        "name": rf_bundle["model_name"],
+                        "version": rf_bundle["version"],
+                        "algorithm": rf_bundle["algorithm"],
+                        "model_type": rf_bundle["model_type"],
+                        "artifact_file": rf_path.name,
+                        "random_seed": rf_bundle.get("random_seed", 42),
+                        "trained_at": rf_bundle["trained_at"],
+                        "selected_hyperparameters": rf_metrics.get("selected_hyperparameters"),
+                        "limitations": rf_bundle["limitations"],
+                    },
+                    {
+                        "name": iso_bundle["model_name"],
+                        "version": iso_bundle["version"],
+                        "algorithm": iso_bundle["algorithm"],
+                        "model_type": iso_bundle["model_type"],
+                        "artifact_file": iso_path.name,
+                        "random_seed": iso_bundle.get("random_seed", 42),
+                        "trained_at": iso_bundle["trained_at"],
+                        "selected_hyperparameters": iso_metrics.get("selected_hyperparameters"),
+                        "limitations": iso_bundle["limitations"],
+                    },
+                ],
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     return report
 
 

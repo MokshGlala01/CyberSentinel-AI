@@ -1,0 +1,44 @@
+{
+  "trusted_origin": "CyberSentinel AI ML Training Pipeline",
+  "dataset": "UNSW-NB15",
+  "models": [
+    {
+      "name": "unsw_nb15_random_forest",
+      "version": "1.0.0",
+      "algorithm": "RandomForestClassifier",
+      "model_type": "supervised_classification",
+      "artifact_file": "random_forest.joblib",
+      "random_seed": 42,
+      "trained_at": "2026-12-17T13:19:08.782627+00:00",
+      "selected_hyperparameters": {
+        "n_estimators": 120,
+        "max_depth": null,
+        "min_samples_leaf": 2
+      },
+      "limitations": [
+        "Trained strictly on the 2015 UNSW-NB15 synthetic network-flow benchmark; domain shift applies to modern encrypted enterprise traffic.",
+        "Requires all 34 network-flow features (dur, spkts, dpkts, sbytes, dbytes, sinpkt, etc.); cannot evaluate raw Wazuh host alerts or Snort signature text lacking flow telemetry.",
+        "Binary attack probability supports analyst triage only and must never trigger autonomous destructive response actions."
+      ]
+    },
+    {
+      "name": "unsw_nb15_isolation_forest",
+      "version": "1.0.0",
+      "algorithm": "IsolationForest",
+      "model_type": "anomaly_detection",
+      "artifact_file": "isolation_forest.joblib",
+      "random_seed": 42,
+      "trained_at": "2026-12-17T13:19:27.827430+00:00",
+      "selected_hyperparameters": {
+        "n_estimators": 150,
+        "contamination": 0.1,
+        "max_samples": 512
+      },
+      "limitations": [
+        "Trained exclusively on Normal UNSW-NB15 network-flow baselines; flags statistical deviations rather than signature-verified attack families.",
+        "High sensitivity to flow-rate spikes can increase false positives under sudden benign traffic bursts.",
+        "Requires exact 34 UNSW-NB15 flow features; raw Wazuh/Snort payloads lacking flow statistics are rejected as Not Evaluated."
+      ]
+    }
+  ]
+}

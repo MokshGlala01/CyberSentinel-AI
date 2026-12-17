@@ -26,7 +26,7 @@ def main() -> int:
     run_eda(split, output_path=ml_root / "evaluation" / "eda_summary.json")
     summary = train_random_forest_pipeline(
         split,
-        model_output_path=ml_root / "models" / "random_forest_unsw_nb15_v1.joblib",
+        model_output_path=ml_root / "models" / "random_forest.joblib",
         report_output_path=ml_root / "evaluation" / "random_forest_metrics.json",
     )
     print(json.dumps(summary, indent=2))

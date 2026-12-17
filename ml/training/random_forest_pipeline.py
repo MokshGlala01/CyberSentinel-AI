@@ -57,7 +57,7 @@ def train_random_forest_pipeline(
     model_path = (
         Path(model_output_path)
         if model_output_path
-        else ml_root / "models" / "random_forest_unsw_nb15_v1.joblib"
+        else ml_root / "models" / "random_forest.joblib"
     )
     model_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -189,5 +189,20 @@ def train_random_forest_pipeline(
         rpath = Path(report_output_path)
         rpath.parent.mkdir(parents=True, exist_ok=True)
         rpath.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+    # Also write feature_schema.json cleanly alongside model artifacts
+    schema_path = model_path.parent / "feature_schema.json"
+    schema_path.write_text(
+        json.dumps(
+            {
+                "dataset": "UNSW-NB15",
+                "feature_count": len(FEATURE_SCHEMA_SPEC),
+                "features": FEATURE_SCHEMA_SPEC,
+                "excluded_leakage_columns": ["id", "label", "attack_cat"],
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
     return summary

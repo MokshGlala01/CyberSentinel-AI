@@ -71,7 +71,7 @@ def train_isolation_forest_pipeline(
     model_path = (
         Path(model_output_path)
         if model_output_path
-        else ml_root / "models" / "isolation_forest_unsw_nb15_v1.joblib"
+        else ml_root / "models" / "isolation_forest.joblib"
     )
     model_path.parent.mkdir(parents=True, exist_ok=True)
 

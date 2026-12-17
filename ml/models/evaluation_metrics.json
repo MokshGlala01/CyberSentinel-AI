@@ -1,0 +1,907 @@
+{
+  "dataset": {
+    "name": "UNSW-NB15",
+    "train_rows": 92357,
+    "test_rows": 82332,
+    "eda_summary": {
+      "dataset_name": "UNSW-NB15",
+      "feature_count": 34,
+      "categorical_features": [
+        "proto",
+        "service",
+        "state"
+      ],
+      "numeric_features": [
+        "dur",
+        "spkts",
+        "dpkts",
+        "sbytes",
+        "dbytes",
+        "rate",
+        "sload",
+        "dload",
+        "sloss",
+        "dloss",
+        "sinpkt",
+        "dinpkt",
+        "sjit",
+        "djit",
+        "swin",
+        "stcpb",
+        "dtcpb",
+        "dwin",
+        "tcprtt",
+        "synack",
+        "ackdat",
+        "smean",
+        "dmean",
+        "trans_depth",
+        "response_body_len",
+        "ct_src_dport_ltm",
+        "ct_dst_sport_ltm",
+        "is_ftp_login",
+        "ct_ftp_cmd",
+        "ct_flw_http_mthd",
+        "is_sm_ips_ports"
+      ],
+      "cleaning_stats": {
+        "train_initial_rows": 175341,
+        "train_retained_rows": 92357,
+        "train_duplicates_removed": 82984,
+        "train_missing_cells": 0,
+        "test_initial_rows": 82332,
+        "test_retained_rows": 82332,
+        "test_duplicates_removed": 0,
+        "test_missing_cells": 0
+      },
+      "train_label_distribution": {
+        "0": 48894,
+        "1": 43463
+      },
+      "test_label_distribution": {
+        "1": 45332,
+        "0": 37000
+      },
+      "attack_category_distribution_train": {
+        "Normal": 48894,
+        "Exploits": 18570,
+        "Fuzzers": 13305,
+        "Reconnaissance": 5238,
+        "DoS": 2783,
+        "Generic": 1590,
+        "Shellcode": 929,
+        "Analysis": 467,
+        "Backdoor": 464,
+        "Worms": 117
+      },
+      "top_categorical_values_train": {
+        "proto": {
+          "tcp": 75636,
+          "udp": 15108,
+          "arp": 591,
+          "ospf": 194,
+          "sctp": 59,
+          "unas": 57,
+          "igmp": 15,
+          "icmp": 12
+        },
+        "service": {
+          "none": 53692,
+          "http": 17937,
+          "dns": 7178,
+          "smtp": 5018,
+          "ftp-data": 3282,
+          "ftp": 2685,
+          "ssh": 1295,
+          "pop3": 1104
+        },
+        "state": {
+          "FIN": 74178,
+          "CON": 10852,
+          "INT": 6808,
+          "REQ": 424,
+          "RST": 83,
+          "ECO": 9,
+          "PAR": 1,
+          "URN": 1
+        }
+      },
+      "key_numeric_summary_train": {
+        "dur": {
+          "mean": 1.3682,
+          "std": 5.1131,
+          "p50": 0.4803,
+          "p95": 3.4952,
+          "max": 60.0
+        },
+        "spkts": {
+          "mean": 34.4813,
+          "std": 186.8107,
+          "p50": 10.0,
+          "p95": 90.0,
+          "max": 9616.0
+        },
+        "dpkts": {
+          "mean": 34.7986,
+          "std": 143.9545,
+          "p50": 10.0,
+          "p95": 92.0,
+          "max": 10974.0
+        },
+        "sbytes": {
+          "mean": 15950.0841,
+          "std": 240356.3138,
+          "p50": 1066.0,
+          "p95": 37210.0,
+          "max": 12965233.0
+        },
+        "dbytes": {
+          "mean": 27417.8914,
+          "std": 188585.4391,
+          "p50": 764.0,
+          "p95": 63516.0,
+          "max": 14655550.0
+        },
+        "rate": {
+          "mean": 14240.8683,
+          "std": 68436.7407,
+          "p50": 59.0235,
+          "p95": 100000.0,
+          "max": 1000000.0
+        },
+        "sload": {
+          "mean": 31535150.3648,
+          "std": 195443078.6181,
+          "p50": 31638.3535,
+          "p95": 88888888.0,
+          "max": 5988000256.0
+        },
+        "dload": {
+          "mean": 1259570.7953,
+          "std": 3222680.6048,
+          "p50": 12449.8701,
+          "p95": 9595747.2,
+          "max": 22422730.0
+        }
+      }
+    }
+  },
+  "models": {
+    "random_forest": {
+      "model_name": "unsw_nb15_random_forest",
+      "version": "1.0.0",
+      "algorithm": "RandomForestClassifier",
+      "model_type": "supervised_classification",
+      "dataset_name": "UNSW-NB15",
+      "artifact_path": "random_forest.joblib",
+      "trained_at": "2026-12-17T13:19:08.782627+00:00",
+      "limitations": [
+        "Trained strictly on the 2015 UNSW-NB15 synthetic network-flow benchmark; domain shift applies to modern encrypted enterprise traffic.",
+        "Requires all 34 network-flow features (dur, spkts, dpkts, sbytes, dbytes, sinpkt, etc.); cannot evaluate raw Wazuh host alerts or Snort signature text lacking flow telemetry.",
+        "Binary attack probability supports analyst triage only and must never trigger autonomous destructive response actions."
+      ],
+      "metrics": {
+        "accuracy": 0.854965,
+        "precision": 0.801804,
+        "recall": 0.978448,
+        "f1_score": 0.881362,
+        "roc_auc": 0.977894,
+        "false_positive_rate": 0.296324,
+        "confusion_matrix": {
+          "tn": 26036,
+          "fp": 10964,
+          "fn": 977,
+          "tp": 44355
+        },
+        "roc_curve": [
+          {
+            "fpr": 0.0,
+            "tpr": 0.0,
+            "threshold": 1.0
+          },
+          {
+            "fpr": 0.0,
+            "tpr": 0.2032,
+            "threshold": 0.9988
+          },
+          {
+            "fpr": 0.0001,
+            "tpr": 0.3951,
+            "threshold": 0.9961
+          },
+          {
+            "fpr": 0.0003,
+            "tpr": 0.4361,
+            "threshold": 0.9944
+          },
+          {
+            "fpr": 0.0004,
+            "tpr": 0.5544,
+            "threshold": 0.9916
+          },
+          {
+            "fpr": 0.0006,
+            "tpr": 0.6286,
+            "threshold": 0.9881
+          },
+          {
+            "fpr": 0.001,
+            "tpr": 0.6864,
+            "threshold": 0.9822
+          },
+          {
+            "fpr": 0.0015,
+            "tpr": 0.7357,
+            "threshold": 0.9727
+          },
+          {
+            "fpr": 0.0024,
+            "tpr": 0.7763,
+            "threshold": 0.9616
+          },
+          {
+            "fpr": 0.0048,
+            "tpr": 0.7973,
+            "threshold": 0.9462
+          },
+          {
+            "fpr": 0.0076,
+            "tpr": 0.8181,
+            "threshold": 0.9314
+          },
+          {
+            "fpr": 0.0113,
+            "tpr": 0.8348,
+            "threshold": 0.9151
+          },
+          {
+            "fpr": 0.0154,
+            "tpr": 0.8474,
+            "threshold": 0.8992
+          },
+          {
+            "fpr": 0.0202,
+            "tpr": 0.8578,
+            "threshold": 0.8822
+          },
+          {
+            "fpr": 0.0268,
+            "tpr": 0.8652,
+            "threshold": 0.8645
+          },
+          {
+            "fpr": 0.0335,
+            "tpr": 0.8721,
+            "threshold": 0.8459
+          },
+          {
+            "fpr": 0.0402,
+            "tpr": 0.8791,
+            "threshold": 0.8264
+          },
+          {
+            "fpr": 0.0477,
+            "tpr": 0.8855,
+            "threshold": 0.8076
+          },
+          {
+            "fpr": 0.0545,
+            "tpr": 0.8921,
+            "threshold": 0.7901
+          },
+          {
+            "fpr": 0.0622,
+            "tpr": 0.9006,
+            "threshold": 0.7727
+          },
+          {
+            "fpr": 0.0701,
+            "tpr": 0.9058,
+            "threshold": 0.7548
+          },
+          {
+            "fpr": 0.0785,
+            "tpr": 0.9146,
+            "threshold": 0.7372
+          },
+          {
+            "fpr": 0.0889,
+            "tpr": 0.9214,
+            "threshold": 0.7191
+          },
+          {
+            "fpr": 0.1009,
+            "tpr": 0.9264,
+            "threshold": 0.7018
+          },
+          {
+            "fpr": 0.1142,
+            "tpr": 0.9341,
+            "threshold": 0.6838
+          },
+          {
+            "fpr": 0.1301,
+            "tpr": 0.94,
+            "threshold": 0.6678
+          },
+          {
+            "fpr": 0.1499,
+            "tpr": 0.9452,
+            "threshold": 0.6515
+          },
+          {
+            "fpr": 0.17,
+            "tpr": 0.9488,
+            "threshold": 0.6356
+          },
+          {
+            "fpr": 0.1872,
+            "tpr": 0.9523,
+            "threshold": 0.6198
+          },
+          {
+            "fpr": 0.2032,
+            "tpr": 0.9573,
+            "threshold": 0.6051
+          },
+          {
+            "fpr": 0.2211,
+            "tpr": 0.9613,
+            "threshold": 0.5891
+          },
+          {
+            "fpr": 0.2347,
+            "tpr": 0.9647,
+            "threshold": 0.5731
+          },
+          {
+            "fpr": 0.2496,
+            "tpr": 0.9687,
+            "threshold": 0.5574
+          },
+          {
+            "fpr": 0.266,
+            "tpr": 0.9716,
+            "threshold": 0.5389
+          },
+          {
+            "fpr": 0.2818,
+            "tpr": 0.9748,
+            "threshold": 0.5192
+          },
+          {
+            "fpr": 0.2965,
+            "tpr": 0.9785,
+            "threshold": 0.4998
+          },
+          {
+            "fpr": 0.3127,
+            "tpr": 0.9817,
+            "threshold": 0.4787
+          },
+          {
+            "fpr": 0.3293,
+            "tpr": 0.9847,
+            "threshold": 0.4556
+          },
+          {
+            "fpr": 0.3468,
+            "tpr": 0.9879,
+            "threshold": 0.4301
+          },
+          {
+            "fpr": 0.3627,
+            "tpr": 0.991,
+            "threshold": 0.4035
+          },
+          {
+            "fpr": 0.3788,
+            "tpr": 0.9943,
+            "threshold": 0.3677
+          },
+          {
+            "fpr": 0.3986,
+            "tpr": 0.9971,
+            "threshold": 0.31
+          },
+          {
+            "fpr": 0.4224,
+            "tpr": 0.9997,
+            "threshold": 0.1944
+          },
+          {
+            "fpr": 0.4917,
+            "tpr": 1.0,
+            "threshold": 0.0314
+          },
+          {
+            "fpr": 1.0,
+            "tpr": 1.0,
+            "threshold": 0.0
+          }
+        ],
+        "feature_importance": [
+          {
+            "feature": "ackdat",
+            "importance": 0.134747
+          },
+          {
+            "feature": "tcprtt",
+            "importance": 0.115556
+          },
+          {
+            "feature": "synack",
+            "importance": 0.103655
+          },
+          {
+            "feature": "dload",
+            "importance": 0.068433
+          },
+          {
+            "feature": "rate",
+            "importance": 0.054357
+          },
+          {
+            "feature": "dinpkt",
+            "importance": 0.051828
+          },
+          {
+            "feature": "sload",
+            "importance": 0.04559
+          },
+          {
+            "feature": "dbytes",
+            "importance": 0.040806
+          },
+          {
+            "feature": "dur",
+            "importance": 0.040523
+          },
+          {
+            "feature": "dmean",
+            "importance": 0.03967
+          },
+          {
+            "feature": "sinpkt",
+            "importance": 0.039258
+          },
+          {
+            "feature": "sbytes",
+            "importance": 0.037005
+          },
+          {
+            "feature": "djit",
+            "importance": 0.03171
+          },
+          {
+            "feature": "sjit",
+            "importance": 0.029369
+          },
+          {
+            "feature": "smean",
+            "importance": 0.027686
+          }
+        ],
+        "training_duration_seconds": 7.0816,
+        "test_samples": 82332,
+        "selected_hyperparameters": {
+          "n_estimators": 120,
+          "max_depth": null,
+          "min_samples_leaf": 2
+        },
+        "train_samples": 92357
+      }
+    },
+    "isolation_forest": {
+      "model_name": "unsw_nb15_isolation_forest",
+      "version": "1.0.0",
+      "algorithm": "IsolationForest",
+      "model_type": "anomaly_detection",
+      "dataset_name": "UNSW-NB15 (Normal Baseline Subset)",
+      "artifact_path": "isolation_forest.joblib",
+      "trained_at": "2026-12-17T13:19:27.827430+00:00",
+      "limitations": [
+        "Trained exclusively on Normal UNSW-NB15 network-flow baselines; flags statistical deviations rather than signature-verified attack families.",
+        "High sensitivity to flow-rate spikes can increase false positives under sudden benign traffic bursts.",
+        "Requires exact 34 UNSW-NB15 flow features; raw Wazuh/Snort payloads lacking flow statistics are rejected as Not Evaluated."
+      ],
+      "metrics": {
+        "accuracy": 0.73132,
+        "precision": 0.784609,
+        "recall": 0.705771,
+        "f1_score": 0.743105,
+        "roc_auc": 0.786337,
+        "false_positive_rate": 0.237378,
+        "confusion_matrix": {
+          "tn": 28217,
+          "fp": 8783,
+          "fn": 13338,
+          "tp": 31994
+        },
+        "roc_curve": [
+          {
+            "fpr": 0.0,
+            "tpr": 0.0,
+            "threshold": 1.0
+          },
+          {
+            "fpr": 0.0186,
+            "tpr": 0.3743,
+            "threshold": 0.8726
+          },
+          {
+            "fpr": 0.0478,
+            "tpr": 0.4352,
+            "threshold": 0.7709
+          },
+          {
+            "fpr": 0.0712,
+            "tpr": 0.4852,
+            "threshold": 0.7118
+          },
+          {
+            "fpr": 0.0882,
+            "tpr": 0.5477,
+            "threshold": 0.6676
+          },
+          {
+            "fpr": 0.1189,
+            "tpr": 0.5779,
+            "threshold": 0.6273
+          },
+          {
+            "fpr": 0.1413,
+            "tpr": 0.6269,
+            "threshold": 0.5834
+          },
+          {
+            "fpr": 0.1654,
+            "tpr": 0.6432,
+            "threshold": 0.5441
+          },
+          {
+            "fpr": 0.2086,
+            "tpr": 0.6707,
+            "threshold": 0.5146
+          },
+          {
+            "fpr": 0.2342,
+            "tpr": 0.7042,
+            "threshold": 0.4797
+          },
+          {
+            "fpr": 0.2525,
+            "tpr": 0.7142,
+            "threshold": 0.4369
+          },
+          {
+            "fpr": 0.2718,
+            "tpr": 0.7234,
+            "threshold": 0.4039
+          },
+          {
+            "fpr": 0.2914,
+            "tpr": 0.7319,
+            "threshold": 0.3804
+          },
+          {
+            "fpr": 0.3145,
+            "tpr": 0.7407,
+            "threshold": 0.3621
+          },
+          {
+            "fpr": 0.3368,
+            "tpr": 0.7492,
+            "threshold": 0.3475
+          },
+          {
+            "fpr": 0.3552,
+            "tpr": 0.7576,
+            "threshold": 0.3368
+          },
+          {
+            "fpr": 0.374,
+            "tpr": 0.7663,
+            "threshold": 0.3276
+          },
+          {
+            "fpr": 0.3946,
+            "tpr": 0.7755,
+            "threshold": 0.3185
+          },
+          {
+            "fpr": 0.4098,
+            "tpr": 0.786,
+            "threshold": 0.3105
+          },
+          {
+            "fpr": 0.4229,
+            "tpr": 0.798,
+            "threshold": 0.3019
+          },
+          {
+            "fpr": 0.4397,
+            "tpr": 0.8074,
+            "threshold": 0.2892
+          },
+          {
+            "fpr": 0.4644,
+            "tpr": 0.8141,
+            "threshold": 0.2755
+          },
+          {
+            "fpr": 0.4922,
+            "tpr": 0.82,
+            "threshold": 0.2627
+          },
+          {
+            "fpr": 0.5214,
+            "tpr": 0.8258,
+            "threshold": 0.2505
+          },
+          {
+            "fpr": 0.5473,
+            "tpr": 0.8321,
+            "threshold": 0.2366
+          },
+          {
+            "fpr": 0.5623,
+            "tpr": 0.8416,
+            "threshold": 0.2193
+          },
+          {
+            "fpr": 0.5773,
+            "tpr": 0.8511,
+            "threshold": 0.2
+          },
+          {
+            "fpr": 0.5954,
+            "tpr": 0.8599,
+            "threshold": 0.1725
+          },
+          {
+            "fpr": 0.6182,
+            "tpr": 0.8689,
+            "threshold": 0.1393
+          },
+          {
+            "fpr": 0.6434,
+            "tpr": 0.8774,
+            "threshold": 0.1174
+          },
+          {
+            "fpr": 0.6714,
+            "tpr": 0.8849,
+            "threshold": 0.1023
+          },
+          {
+            "fpr": 0.6959,
+            "tpr": 0.8931,
+            "threshold": 0.0902
+          },
+          {
+            "fpr": 0.7221,
+            "tpr": 0.9005,
+            "threshold": 0.0807
+          },
+          {
+            "fpr": 0.7484,
+            "tpr": 0.9082,
+            "threshold": 0.0721
+          },
+          {
+            "fpr": 0.7745,
+            "tpr": 0.9156,
+            "threshold": 0.0652
+          },
+          {
+            "fpr": 0.7988,
+            "tpr": 0.9235,
+            "threshold": 0.0589
+          },
+          {
+            "fpr": 0.8226,
+            "tpr": 0.9317,
+            "threshold": 0.0537
+          },
+          {
+            "fpr": 0.8473,
+            "tpr": 0.9399,
+            "threshold": 0.0487
+          },
+          {
+            "fpr": 0.8729,
+            "tpr": 0.9471,
+            "threshold": 0.044
+          },
+          {
+            "fpr": 0.8971,
+            "tpr": 0.9546,
+            "threshold": 0.0394
+          },
+          {
+            "fpr": 0.919,
+            "tpr": 0.9627,
+            "threshold": 0.0353
+          },
+          {
+            "fpr": 0.9377,
+            "tpr": 0.9717,
+            "threshold": 0.0309
+          },
+          {
+            "fpr": 0.955,
+            "tpr": 0.9814,
+            "threshold": 0.0263
+          },
+          {
+            "fpr": 0.9708,
+            "tpr": 0.9912,
+            "threshold": 0.0208
+          },
+          {
+            "fpr": 1.0,
+            "tpr": 1.0,
+            "threshold": 0.0
+          }
+        ],
+        "feature_importance": [],
+        "training_duration_seconds": 1.5907,
+        "test_samples": 82332,
+        "anomaly_score_threshold": 0.47187541288679347,
+        "anomaly_score_distribution": [
+          {
+            "bin_label": "0.0-0.1",
+            "min_score": 0.0,
+            "max_score": 0.1,
+            "normal_count": 12011,
+            "attack_count": 5146
+          },
+          {
+            "bin_label": "0.1-0.2",
+            "min_score": 0.1,
+            "max_score": 0.2,
+            "normal_count": 3629,
+            "attack_count": 1604
+          },
+          {
+            "bin_label": "0.2-0.3",
+            "min_score": 0.2,
+            "max_score": 0.3,
+            "normal_count": 5621,
+            "attack_count": 2325
+          },
+          {
+            "bin_label": "0.3-0.4",
+            "min_score": 0.3,
+            "max_score": 0.4,
+            "normal_count": 5561,
+            "attack_count": 3412
+          },
+          {
+            "bin_label": "0.4-0.5",
+            "min_score": 0.4,
+            "max_score": 0.5,
+            "normal_count": 1792,
+            "attack_count": 1212
+          },
+          {
+            "bin_label": "0.5-0.6",
+            "min_score": 0.5,
+            "max_score": 0.6,
+            "normal_count": 3565,
+            "attack_count": 3625
+          },
+          {
+            "bin_label": "0.6-0.7",
+            "min_score": 0.6,
+            "max_score": 0.7,
+            "normal_count": 2036,
+            "attack_count": 5461
+          },
+          {
+            "bin_label": "0.7-0.8",
+            "min_score": 0.7,
+            "max_score": 0.8,
+            "normal_count": 1198,
+            "attack_count": 3782
+          },
+          {
+            "bin_label": "0.8-0.9",
+            "min_score": 0.8,
+            "max_score": 0.9,
+            "normal_count": 1020,
+            "attack_count": 3570
+          },
+          {
+            "bin_label": "0.9-1.0",
+            "min_score": 0.9,
+            "max_score": 1.0,
+            "normal_count": 567,
+            "attack_count": 15195
+          }
+        ],
+        "selected_hyperparameters": {
+          "n_estimators": 150,
+          "contamination": 0.1,
+          "max_samples": 512
+        }
+      }
+    }
+  },
+  "sample_flow_records": {
+    "normal_sample": {
+      "proto": "udp",
+      "service": "none",
+      "state": "INT",
+      "dur": 1.1000000085914508e-05,
+      "spkts": 2.0,
+      "dpkts": 0.0,
+      "sbytes": 496.0,
+      "dbytes": 0.0,
+      "rate": 90909.09375,
+      "sload": 180363632.0,
+      "dload": 0.0,
+      "sloss": 0.0,
+      "dloss": 0.0,
+      "sinpkt": 0.010999999940395355,
+      "dinpkt": 0.0,
+      "sjit": 0.0,
+      "djit": 0.0,
+      "swin": 0.0,
+      "stcpb": 0.0,
+      "dtcpb": 0.0,
+      "dwin": 0.0,
+      "tcprtt": 0.0,
+      "synack": 0.0,
+      "ackdat": 0.0,
+      "smean": 248.0,
+      "dmean": 0.0,
+      "trans_depth": 0.0,
+      "response_body_len": 0.0,
+      "ct_src_dport_ltm": 1.0,
+      "ct_dst_sport_ltm": 1.0,
+      "is_ftp_login": 0.0,
+      "ct_ftp_cmd": 0.0,
+      "ct_flw_http_mthd": 0.0,
+      "is_sm_ips_ports": 0.0
+    },
+    "attack_sample": {
+      "proto": "ospf",
+      "service": "none",
+      "state": "INT",
+      "dur": 0.921986997127533,
+      "spkts": 20.0,
+      "dpkts": 0.0,
+      "sbytes": 1280.0,
+      "dbytes": 0.0,
+      "rate": 20.607666015625,
+      "sload": 10551.125,
+      "dload": 0.0,
+      "sloss": 0.0,
+      "dloss": 0.0,
+      "sinpkt": 48.525634765625,
+      "dinpkt": 0.0,
+      "sjit": 52.25380325317383,
+      "djit": 0.0,
+      "swin": 0.0,
+      "stcpb": 0.0,
+      "dtcpb": 0.0,
+      "dwin": 0.0,
+      "tcprtt": 0.0,
+      "synack": 0.0,
+      "ackdat": 0.0,
+      "smean": 64.0,
+      "dmean": 0.0,
+      "trans_depth": 0.0,
+      "response_body_len": 0.0,
+      "ct_src_dport_ltm": 1.0,
+      "ct_dst_sport_ltm": 1.0,
+      "is_ftp_login": 0.0,
+      "ct_ftp_cmd": 0.0,
+      "ct_flw_http_mthd": 0.0,
+      "is_sm_ips_ports": 0.0
+    }
+  },
+  "generated_at": "2026-12-17T13:19:39.706066+00:00"
+}
