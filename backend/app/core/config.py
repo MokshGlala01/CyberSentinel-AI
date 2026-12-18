@@ -66,6 +66,11 @@ class Settings(BaseSettings):
     ML_MODELS_DIR: str = "../ml/models"
     ML_EVALUATION_PATH: str = "../ml/evaluation/model_evaluation_report.json"
 
+    # Threat Intelligence & Vulnerability Enrichment Feeds (Phase 9)
+    VIRUSTOTAL_API_KEY: str | None = None
+    ABUSEIPDB_API_KEY: str | None = None
+    NVD_API_KEY: str | None = None
+
     @property
     def effective_supabase_secret_key(self) -> str | None:
         """Return the configured server-side Supabase secret key."""
