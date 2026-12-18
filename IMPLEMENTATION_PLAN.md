@@ -69,8 +69,17 @@
 
 ---
 
-## Phase 9: Active Reconnaissance & SOAR Automation *(Planned)*
+## Phase 9: Cyber Threat Intelligence & Authorized Vulnerability Assessment *(Complete)*
 
 **Objectives:**
-- Integrate authorized **Nmap** and **OWASP ZAP** active workers inside `security-lab/` and deploy **n8n** SOAR playbooks in `automation/`.
+- Implement server-side Threat Intelligence adapters (`VirusTotal`, `AbuseIPDB`, `NVD CVE v2.0`, `MITRE ATT&CK`) with IP/domain/SHA-256 lookups, IOC lifecycle management, 15m TTL caching, and rate-limit handling (`012_threat_intel_and_vuln_assessment.sql`, `/api/v1/cti/*`).
+- Implement authorized asset inventory verification, Admin scan approval workflows, XXE-safe **Nmap XML** & **OWASP ZAP JSON** report imports, strictly allowlisted non-destructive HTTP header & TLS checks, remediation tracking, and signed ReportLab PDF reports (`/api/v1/assessment/*`).
+- Upgrade `/dashboard/intelligence`, `/dashboard/scans`, `/dashboard/vulnerabilities`, and `/dashboard/endpoints` with clear live vs. synthetic Demo Mode separation.
+
+---
+
+## Phase 10: n8n SOAR Automation & Hardening *(Planned)*
+
+**Objectives:**
+- Deploy **n8n** SOAR playbooks in `automation/` wired with human-approved incident triggers and notification hooks.
 - Run full end-to-end integration tests, security hardening audit, and production deployment readiness.

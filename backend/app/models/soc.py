@@ -37,6 +37,16 @@ class Asset(Base):
     asset_type: Mapped[str] = mapped_column(String(32), default="server", nullable=False)
     criticality: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="active", nullable=False)
+    ownership_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    authorization_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    authorized_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    authorized_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    authorization_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    target_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -673,12 +683,21 @@ class VulnerabilityFinding(Base):
     asset_id: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("assets.id", ondelete="SET NULL"), nullable=True
     )
+    scan_job_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("scan_jobs.id", ondelete="SET NULL"), nullable=True
+    )
     cve_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    remediation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    port: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    service_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     package_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     cvss_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     severity: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="open", nullable=False)
     discovered_by: Mapped[str] = mapped_column(String(32), default="wazuh", nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     discovered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -781,5 +800,121 @@ class MLPrediction(Base):
         Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
     )
     predicted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class ThreatIndicator(Base):
+    """Organization-scoped Indicator of Compromise (IOC) entry."""
+
+    __tablename__ = "threat_indicators"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    indicator_value: Mapped[str] = mapped_column(String(512), nullable=False)
+    indicator_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    category: Mapped[str] = mapped_column(
+        String(64), default="malicious_host", nullable=False
+    )
+    confidence: Mapped[int] = mapped_column(Integer, default=75, nullable=False)
+    threat_actor: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    source: Mapped[str] = mapped_column(String(120), nullable=False)
+    mitre_tactic: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    mitre_technique: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    enrichment_data: Mapped[Dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    last_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    first_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class ThreatIntelLookup(Base):
+    """Cached CTI lookup log across VirusTotal, AbuseIPDB, NVD, and MITRE ATT&CK."""
+
+    __tablename__ = "threat_intel_lookups"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    indicator_value: Mapped[str] = mapped_column(String(512), nullable=False)
+    indicator_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    risk_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    severity: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    source_attribution: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    mitre_tactic: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    mitre_technique: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_summary: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    cached_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    looked_up_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class ScanJob(Base):
+    """Authorized vulnerability assessment scan job & report import ledger."""
+
+    __tablename__ = "scan_jobs"
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid4)
+    organization_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    asset_id: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("assets.id", ondelete="SET NULL"), nullable=True
+    )
+    tool: Mapped[str] = mapped_column(String(32), nullable=False)
+    target: Mapped[str] = mapped_column(String(512), nullable=False)
+    profile: Mapped[str] = mapped_column(String(120), default="default", nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="queued", nullable=False)
+    authorization_status: Mapped[str] = mapped_column(
+        String(32), default="pending_approval", nullable=False
+    )
+    initiated_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    approved_by: Mapped[UUID | None] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    approval_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    findings_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    findings_summary: Mapped[Dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )

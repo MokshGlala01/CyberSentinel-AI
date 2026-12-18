@@ -67,6 +67,7 @@ from app.services.playbook_service import (
     approve_containment_execution,
     execute_playbook_for_incident,
 )
+from app.services.vuln_service import validate_lab_target_url
 
 router = APIRouter(tags=["SOC Operations"])
 
@@ -92,6 +93,11 @@ def list_assets(
             asset_type=row.asset_type,
             criticality=row.criticality,
             status=row.status,
+            ownership_confirmed=row.ownership_confirmed,
+            authorization_confirmed=row.authorization_confirmed,
+            authorized_at=row.authorized_at,
+            target_url=row.target_url,
+            authorization_notes=row.authorization_notes,
             created_at=row.created_at,
         )
         for row in rows
@@ -106,6 +112,7 @@ def create_asset(
     db: Session = Depends(require_db),
 ) -> AssetOut:
     """Register a monitored asset (Administrator only)."""
+    validated_url = validate_lab_target_url(payload.target_url)
     asset = Asset(
         organization_id=ctx.organization.id,
         hostname=payload.hostname.strip(),
@@ -113,6 +120,10 @@ def create_asset(
         os_family=payload.os_family,
         asset_type=payload.asset_type,
         criticality=payload.criticality,
+        target_url=validated_url,
+        ownership_confirmed=payload.ownership_confirmed,
+        authorization_confirmed=payload.authorization_confirmed,
+        authorization_notes=payload.authorization_notes,
     )
     db.add(asset)
     db.commit()
@@ -138,6 +149,11 @@ def create_asset(
         asset_type=asset.asset_type,
         criticality=asset.criticality,
         status=asset.status,
+        ownership_confirmed=asset.ownership_confirmed,
+        authorization_confirmed=asset.authorization_confirmed,
+        authorized_at=asset.authorized_at,
+        target_url=asset.target_url,
+        authorization_notes=asset.authorization_notes,
         created_at=asset.created_at,
     )
 

@@ -19,6 +19,10 @@ class AssetCreateRequest(BaseModel):
         "server", "workstation", "firewall", "container", "web_app", "cloud"
     ] = "server"
     criticality: Literal["low", "medium", "high", "critical"] = "medium"
+    target_url: str | None = Field(default=None, max_length=512)
+    ownership_confirmed: bool = False
+    authorization_confirmed: bool = False
+    authorization_notes: str | None = Field(default=None, max_length=1000)
 
 
 class AssetOut(BaseModel):
@@ -32,6 +36,11 @@ class AssetOut(BaseModel):
     asset_type: str
     criticality: str
     status: str
+    ownership_confirmed: bool = False
+    authorization_confirmed: bool = False
+    authorized_at: datetime | None = None
+    target_url: str | None = None
+    authorization_notes: str | None = None
     created_at: datetime
 
 

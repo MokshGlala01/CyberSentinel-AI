@@ -155,6 +155,11 @@ export interface AssetRecord {
   asset_type: string;
   criticality: string;
   status: string;
+  ownership_confirmed?: boolean;
+  authorization_confirmed?: boolean;
+  authorized_at?: string | null;
+  target_url?: string | null;
+  authorization_notes?: string | null;
   created_at: string;
 }
 
@@ -2246,6 +2251,401 @@ export function evaluateSiemEventMlApi(
 ) {
   return apiJsonRequest<MLPredictionRecord>(
     `${getApiV1Url()}/ml/evaluate-siem-event/${eventId}`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
+
+// =============================================================================
+// Phase 9: Cyber Threat Intelligence & Authorized Vulnerability Assessment
+// =============================================================================
+
+export type CtiIndicatorType = "ipv4" | "ipv6" | "domain" | "sha256" | "cve";
+export type CtiProviderName = "virustotal" | "abuseipdb" | "nvd" | "mitre_attack";
+
+export interface CtiProviderResultRecord {
+  id: string | null;
+  provider: CtiProviderName;
+  indicator_value: string;
+  indicator_type: CtiIndicatorType;
+  status: "hit" | "clean" | "not_found" | "rate_limited" | "unconfigured" | "error";
+  risk_score: number | null;
+  severity: string | null;
+  source_attribution: string;
+  mitre_tactic: string | null;
+  mitre_technique: string | null;
+  summary: string;
+  from_cache: boolean;
+  cached_until: string | null;
+  last_updated_at: string;
+  raw_summary: Record<string, unknown>;
+}
+
+export interface CtiLookupResponseRecord {
+  indicator_value: string;
+  indicator_type: CtiIndicatorType;
+  results: CtiProviderResultRecord[];
+  saved_ioc_id: string | null;
+}
+
+export interface ThreatIndicatorRecord {
+  id: string;
+  organization_id: string;
+  indicator_value: string;
+  indicator_type: string;
+  category: string;
+  confidence: number;
+  threat_actor: string | null;
+  source: string;
+  mitre_tactic: string | null;
+  mitre_technique: string | null;
+  summary: string | null;
+  enrichment_data: Record<string, unknown>;
+  is_active: boolean;
+  is_synthetic: boolean;
+  last_checked_at: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
+}
+
+export interface MitreTechniqueRecord {
+  technique_id: string;
+  name: string;
+  tactic: string;
+  severity: "info" | "low" | "medium" | "high" | "critical";
+  description: string;
+  mitigations: string;
+  observed_events_count: number;
+  linked_iocs_count: number;
+}
+
+export interface NvdCveSearchResponseRecord {
+  status: string;
+  message: string;
+  items: Array<{
+    cve_id: string;
+    cvss_score: number | null;
+    cvss_severity: string;
+    published?: string;
+    description: string;
+  }>;
+}
+
+export interface ScanJobRecord {
+  id: string;
+  organization_id: string;
+  asset_id: string | null;
+  hostname: string | null;
+  tool: string;
+  target: string;
+  profile: string;
+  status: string;
+  authorization_status: string;
+  findings_count: number;
+  findings_summary: Record<string, unknown>;
+  approval_notes: string | null;
+  is_synthetic: boolean;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface VulnerabilityDetailRecord {
+  id: string;
+  organization_id: string;
+  asset_id: string | null;
+  scan_job_id: string | null;
+  hostname: string | null;
+  cve_id: string;
+  title: string | null;
+  description: string | null;
+  remediation: string | null;
+  port: number | null;
+  service_name: string | null;
+  package_name: string | null;
+  cvss_score: number | null;
+  severity: "info" | "low" | "medium" | "high" | "critical";
+  status: "open" | "patching" | "mitigated" | "accepted_risk";
+  discovered_by: string;
+  is_synthetic: boolean;
+  discovered_at: string;
+  updated_at: string;
+}
+
+export interface VulnerabilityPdfReportRecord {
+  report_id: string;
+  title: string;
+  storage_path: string;
+  findings_included: number;
+  signed_url: string | null;
+  created_at: string;
+}
+
+export function lookupCtiIndicatorApi(
+  accessToken: string,
+  payload: {
+    indicator_value: string;
+    indicator_type: CtiIndicatorType;
+    providers?: CtiProviderName[];
+    force_refresh?: boolean;
+    save_as_ioc?: boolean;
+    category?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<CtiLookupResponseRecord>(
+    `${getApiV1Url()}/cti/lookup`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function fetchCtiHistoryApi(
+  accessToken: string,
+  organizationId?: string | null,
+  datasetMode: "live" | "demo" = "live"
+) {
+  return apiJsonRequest<CtiProviderResultRecord[]>(
+    `${getApiV1Url()}/cti/history?dataset_mode=${datasetMode}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchIocsApi(
+  accessToken: string,
+  organizationId?: string | null,
+  datasetMode: "live" | "demo" = "live"
+) {
+  return apiJsonRequest<ThreatIndicatorRecord[]>(
+    `${getApiV1Url()}/cti/iocs?dataset_mode=${datasetMode}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function createIocApi(
+  accessToken: string,
+  payload: {
+    indicator_value: string;
+    indicator_type: string;
+    category: string;
+    confidence: number;
+    threat_actor?: string;
+    mitre_tactic?: string;
+    mitre_technique?: string;
+    summary?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ThreatIndicatorRecord>(
+    `${getApiV1Url()}/cti/iocs`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function updateIocApi(
+  accessToken: string,
+  iocId: string,
+  payload: { is_active?: boolean; confidence?: number; category?: string },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ThreatIndicatorRecord>(
+    `${getApiV1Url()}/cti/iocs/${iocId}`,
+    "PATCH",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function searchNvdCvesApi(
+  accessToken: string,
+  query: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<NvdCveSearchResponseRecord>(
+    `${getApiV1Url()}/cti/cves?q=${encodeURIComponent(query)}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchMitreMatrixApi(
+  accessToken: string,
+  organizationId?: string | null,
+  datasetMode: "live" | "demo" = "live"
+) {
+  return apiJsonRequest<MitreTechniqueRecord[]>(
+    `${getApiV1Url()}/cti/mitre?dataset_mode=${datasetMode}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function authorizeAssetApi(
+  accessToken: string,
+  assetId: string,
+  payload: {
+    ownership_confirmed: boolean;
+    authorization_confirmed: boolean;
+    target_url?: string | null;
+    authorization_notes?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AssetRecord>(
+    `${getApiV1Url()}/assessment/assets/${assetId}/authorize`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function fetchScanJobsApi(
+  accessToken: string,
+  organizationId?: string | null,
+  datasetMode: "live" | "demo" = "live"
+) {
+  return apiJsonRequest<ScanJobRecord[]>(
+    `${getApiV1Url()}/assessment/scans?dataset_mode=${datasetMode}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function requestScanApi(
+  accessToken: string,
+  payload: {
+    asset_id: string;
+    tool: "nmap" | "owasp_zap" | "header_inspect" | "tls_inspect";
+    profile?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ScanJobRecord>(
+    `${getApiV1Url()}/assessment/scans/request`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function approveScanApi(
+  accessToken: string,
+  scanId: string,
+  decision: "approved" | "rejected",
+  notes?: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ScanJobRecord>(
+    `${getApiV1Url()}/assessment/scans/${scanId}/approve`,
+    "POST",
+    accessToken,
+    organizationId,
+    { decision, approval_notes: notes }
+  );
+}
+
+export function executeSafeScanApi(
+  accessToken: string,
+  scanId: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ScanJobRecord>(
+    `${getApiV1Url()}/assessment/scans/${scanId}/execute`,
+    "POST",
+    accessToken,
+    organizationId
+  );
+}
+
+export function importNmapXmlApi(
+  accessToken: string,
+  payload: { asset_id?: string | null; raw_content: string; target_label?: string },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<{
+    scan_job: ScanJobRecord;
+    findings_imported: number;
+    findings: VulnerabilityDetailRecord[];
+  }>(
+    `${getApiV1Url()}/assessment/import/nmap`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function importZapJsonApi(
+  accessToken: string,
+  payload: { asset_id?: string | null; raw_content: string; target_label?: string },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<{
+    scan_job: ScanJobRecord;
+    findings_imported: number;
+    findings: VulnerabilityDetailRecord[];
+  }>(
+    `${getApiV1Url()}/assessment/import/zap`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function fetchAssessmentVulnerabilitiesApi(
+  accessToken: string,
+  organizationId?: string | null,
+  datasetMode: "live" | "demo" = "live"
+) {
+  return apiJsonRequest<VulnerabilityDetailRecord[]>(
+    `${getApiV1Url()}/assessment/vulnerabilities?dataset_mode=${datasetMode}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function updateVulnerabilityApi(
+  accessToken: string,
+  vulnId: string,
+  payload: {
+    status: "open" | "patching" | "mitigated" | "accepted_risk";
+    remediation?: string;
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<VulnerabilityDetailRecord>(
+    `${getApiV1Url()}/assessment/vulnerabilities/${vulnId}`,
+    "PATCH",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export function generateVulnerabilityPdfApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<VulnerabilityPdfReportRecord>(
+    `${getApiV1Url()}/assessment/reports/pdf`,
     "POST",
     accessToken,
     organizationId

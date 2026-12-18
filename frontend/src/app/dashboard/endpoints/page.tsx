@@ -25,6 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { MONITORED_ENDPOINTS } from "@/data/demo-soc-data";
 import {
+  authorizeAssetApi,
   createAssetApi,
   fetchAgentsApi,
   fetchAssetsApi,
@@ -267,9 +268,50 @@ export default function EndpointsPage() {
                       {asset.status}
                     </Badge>
                   </CardHeader>
-                  <CardContent className="text-muted-foreground flex items-center justify-between font-mono text-xs">
-                    <span>Type: {asset.asset_type}</span>
-                    <span>Criticality: {asset.criticality}</span>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                    <div className="text-muted-foreground flex gap-3">
+                      <span>Type: {asset.asset_type}</span>
+                      <span>Criticality: {asset.criticality}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant={asset.authorization_confirmed ? "success" : "warning"}
+                        className="text-[10px]"
+                      >
+                        {asset.authorization_confirmed
+                          ? "AUTHORIZED"
+                          : "UNCONFIRMED OWNERSHIP"}
+                      </Badge>
+                      {isAdmin && !asset.authorization_confirmed && accessToken && (
+                        <Button
+                          size="xs"
+                          variant="outline"
+                          onClick={() => {
+                            void authorizeAssetApi(
+                              accessToken,
+                              asset.id,
+                              {
+                                ownership_confirmed: true,
+                                authorization_confirmed: true,
+                                authorization_notes: "Authorized via Assets console",
+                              },
+                              activeOrgId
+                            ).then((res) => {
+                              if (!res.ok) {
+                                toast.error(res.error ?? "Authorization failed");
+                              } else {
+                                toast.success(
+                                  `Confirmed ownership for '${asset.hostname}'.`
+                                );
+                                void loadInventory();
+                              }
+                            });
+                          }}
+                        >
+                          Authorize
+                        </Button>
+                      )}
+                    </div>
                   </CardContent>
                 </Card>
               ))
