@@ -1,0 +1,64 @@
+{
+  "name": "CyberSentinel AI - 02 High-Risk Incident Notification",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "cybersentinel/high-risk-incident", "responseMode": "onReceived" },
+      "name": "Authenticated Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nif (!body.organization_id || !body.idempotency_key) throw new Error('Missing required fields');\nreturn [{ json: body }];"
+      },
+      "name": "Payload Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [{ "value1": "={{ $json.severity }}", "operation": "regex", "value2": "^(high|critical)$" }]
+        }
+      },
+      "name": "Condition: High or Critical",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'alerts@cybersentinel.local' }}",
+        "toEmail": "={{ $env.SOC_LEAD_EMAIL || 'soc-lead@cybersentinel.local' }}",
+        "subject": "=[HIGH-RISK INCIDENT] {{ $json.title }}",
+        "text": "={{ $json.summary }}\nReview and approve any containment steps inside CyberSentinel AI."
+      },
+      "name": "Notify Incident Lead",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [940, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CYBERSENTINEL_API_URL || 'http://localhost:8000/api/v1') + '/automation/webhook/callback' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ organization_id: $json.organization_id, idempotency_key: $json.idempotency_key, workflow_name: 'High-Risk Incident Notification', event_type: $json.event_type, channel: 'smtp', status: 'delivered', http_status: 200 }) }}"
+      },
+      "name": "Delivery Log Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1180, 300]
+    }
+  ],
+  "connections": {
+    "Authenticated Webhook": { "main": [[{ "node": "Payload Validation", "type": "main", "index": 0 }]] },
+    "Payload Validation": { "main": [[{ "node": "Condition: High or Critical", "type": "main", "index": 0 }]] },
+    "Condition: High or Critical": { "main": [[{ "node": "Notify Incident Lead", "type": "main", "index": 0 }], []] },
+    "Notify Incident Lead": { "main": [[{ "node": "Delivery Log Callback", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

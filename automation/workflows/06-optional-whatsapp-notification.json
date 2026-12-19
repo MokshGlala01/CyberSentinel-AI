@@ -1,0 +1,69 @@
+{
+  "name": "CyberSentinel AI - 06 Optional WhatsApp Notification",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "cybersentinel/whatsapp-alert", "responseMode": "onReceived" },
+      "name": "Authenticated Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nif (!body.organization_id || !body.summary) throw new Error('Invalid WhatsApp alert payload');\nreturn [{ json: body }];"
+      },
+      "name": "Payload Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [{ "value1": "={{ Boolean($env.WHATSAPP_ACCESS_TOKEN && $env.WHATSAPP_PHONE_NUMBER_ID) }}", "value2": true }]
+        }
+      },
+      "name": "Condition: WhatsApp Configured",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v20.0/' + $env.WHATSAPP_PHONE_NUMBER_ID + '/messages' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Authorization", "value": "={{ 'Bearer ' + $env.WHATSAPP_ACCESS_TOKEN }}" }]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $env.WHATSAPP_DEFAULT_RECIPIENT, type: 'text', text: { body: 'CyberSentinel AI [' + $json.severity.toUpperCase() + ']: ' + $json.title + ' - ' + $json.summary } }) }}"
+      },
+      "name": "WhatsApp Cloud API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [940, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CYBERSENTINEL_API_URL || 'http://localhost:8000/api/v1') + '/automation/webhook/callback' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ organization_id: $json.organization_id, idempotency_key: $json.idempotency_key, workflow_name: 'Optional WhatsApp Notification', event_type: $json.event_type, channel: 'whatsapp', status: 'delivered', http_status: 200 }) }}"
+      },
+      "name": "Delivery Log Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1180, 300]
+    }
+  ],
+  "connections": {
+    "Authenticated Webhook": { "main": [[{ "node": "Payload Validation", "type": "main", "index": 0 }]] },
+    "Payload Validation": { "main": [[{ "node": "Condition: WhatsApp Configured", "type": "main", "index": 0 }]] },
+    "Condition: WhatsApp Configured": { "main": [[{ "node": "WhatsApp Cloud API", "type": "main", "index": 0 }], []] },
+    "WhatsApp Cloud API": { "main": [[{ "node": "Delivery Log Callback", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

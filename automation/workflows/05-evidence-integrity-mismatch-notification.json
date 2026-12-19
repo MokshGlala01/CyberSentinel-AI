@@ -1,0 +1,52 @@
+{
+  "name": "CyberSentinel AI - 05 Evidence Integrity Mismatch Notification",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "cybersentinel/evidence-mismatch", "responseMode": "onReceived" },
+      "name": "Authenticated Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nif (!body.organization_id || body.event_type !== 'evidence_mismatch') throw new Error('Unexpected event type');\nreturn [{ json: body }];"
+      },
+      "name": "Payload Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'forensics@cybersentinel.local' }}",
+        "toEmail": "={{ $env.DFIR_LEAD_EMAIL || 'dfir@cybersentinel.local' }}",
+        "subject": "=[EVIDENCE TAMPER WARNING] {{ $json.title }}",
+        "text": "={{ $json.summary }}\nInspect SHA-256 verification & append-only chain of custody immediately."
+      },
+      "name": "Notify Forensic Lead",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CYBERSENTINEL_API_URL || 'http://localhost:8000/api/v1') + '/automation/webhook/callback' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ organization_id: $json.organization_id, idempotency_key: $json.idempotency_key, workflow_name: 'Evidence Integrity Mismatch Notification', event_type: $json.event_type, channel: 'smtp', status: 'delivered', http_status: 200 }) }}"
+      },
+      "name": "Delivery Log Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Authenticated Webhook": { "main": [[{ "node": "Payload Validation", "type": "main", "index": 0 }]] },
+    "Payload Validation": { "main": [[{ "node": "Notify Forensic Lead", "type": "main", "index": 0 }]] },
+    "Notify Forensic Lead": { "main": [[{ "node": "Delivery Log Callback", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

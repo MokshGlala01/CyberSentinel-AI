@@ -23,7 +23,7 @@ def build_health_report(settings: Settings) -> HealthResponse:
         status=overall_status,
         service=settings.APP_NAME,
         version=settings.APP_VERSION,
-        phase="Phase 9 - Cyber Threat Intelligence & Vulnerability Assessment",
+        phase="Phase 10 - AI Assistant, n8n Automation & Report Generation",
         environment=settings.ENVIRONMENT,
         timestamp=datetime.now(timezone.utc).isoformat(),
         uptime_seconds=round(time.monotonic() - _PROCESS_START_TIME, 2),
@@ -47,6 +47,8 @@ def build_health_report(settings: Settings) -> HealthResponse:
             "threat_intelligence": "active",
             "nmap_recon": "report_import_and_lab_approved",
             "owasp_zap": "report_import_and_lab_approved",
-            "n8n_playbooks": "phase_10_planned",
+            "n8n_playbooks": "active",
+            "ai_assistant": "active",
+            "report_center": "active",
         },
     )

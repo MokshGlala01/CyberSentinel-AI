@@ -878,7 +878,7 @@ export interface IncidentMetricsRecord {
 
 async function apiJsonRequest<T>(
   url: string,
-  method: "GET" | "POST" | "PATCH" | "PUT",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   accessToken: string,
   organizationId?: string | null,
   body?: unknown
@@ -2653,5 +2653,285 @@ export function generateVulnerabilityPdfApi(
     "POST",
     accessToken,
     organizationId
+  );
+}
+
+// ==============================================================================
+// Phase 10: AI Cybersecurity Assistant, n8n Automation & Report Center
+// ==============================================================================
+
+export interface AiStatusRecord {
+  provider: "gemini" | "rule_based";
+  gemini_configured: boolean;
+  model_name: string;
+  fallback_mode: boolean;
+  redaction_enabled: boolean;
+  prompt_injection_guard: boolean;
+  autonomous_execution_disabled: boolean;
+  capabilities: string[];
+}
+
+export interface AiMessageRecord {
+  id: string;
+  organization_id: string;
+  user_id: string | null;
+  role: "user" | "assistant";
+  content: string;
+  provider: "gemini" | "rule_based";
+  model_name: string | null;
+  redactions_applied: number;
+  prompt_injection_flagged: boolean;
+  context_summary: Record<string, unknown>;
+  is_synthetic: boolean;
+  created_at: string;
+}
+
+export function fetchAiStatusApi(accessToken: string, organizationId?: string | null) {
+  return apiJsonRequest<AiStatusRecord>(
+    `${getApiV1Url()}/ai/status`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchAiMessagesApi(accessToken: string, organizationId?: string | null) {
+  return apiJsonRequest<AiMessageRecord[]>(
+    `${getApiV1Url()}/ai/messages`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function sendAiChatApi(
+  accessToken: string,
+  payload: {
+    message: string;
+    include_org_context?: boolean;
+    dataset_mode?: "live" | "demo";
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<{
+    user_message: AiMessageRecord;
+    assistant_message: AiMessageRecord;
+    disclaimer: string;
+  }>(`${getApiV1Url()}/ai/chat`, "POST", accessToken, organizationId, payload);
+}
+
+export function clearAiMessagesApi(accessToken: string, organizationId?: string | null) {
+  return apiJsonRequest<{ deleted: number }>(
+    `${getApiV1Url()}/ai/messages`,
+    "DELETE",
+    accessToken,
+    organizationId
+  );
+}
+
+export interface AutomationChannelStatusRecord {
+  n8n_webhook_configured: boolean;
+  webhook_secret_configured: boolean;
+  smtp_configured: boolean;
+  whatsapp_configured: boolean;
+  in_app_enabled: boolean;
+}
+
+export interface WorkflowTemplateRecord {
+  template_id: string;
+  filename: string;
+  name: string;
+  trigger_event: string;
+  channels: string[];
+  description: string;
+  workflow_json: Record<string, unknown>;
+}
+
+export interface AutomationWorkflowRecord {
+  id: string;
+  organization_id: string;
+  name: string;
+  n8n_workflow_id: string | null;
+  trigger_event: string;
+  is_enabled: boolean;
+  config: Record<string, unknown>;
+  last_run_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AutomationExecutionRecord {
+  id: string;
+  organization_id: string;
+  workflow_id: string | null;
+  workflow_name: string;
+  event_type: string;
+  idempotency_key: string;
+  channel: string;
+  status: string;
+  signature_verified: boolean;
+  retry_count: number;
+  http_status: number | null;
+  payload_summary: Record<string, unknown>;
+  error_message: string | null;
+  is_synthetic: boolean;
+  delivered_at: string | null;
+  created_at: string;
+}
+
+export function fetchAutomationChannelStatusApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AutomationChannelStatusRecord>(
+    `${getApiV1Url()}/automation/channels/status`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchWorkflowTemplatesApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<WorkflowTemplateRecord[]>(
+    `${getApiV1Url()}/automation/templates`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function fetchAutomationWorkflowsApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AutomationWorkflowRecord[]>(
+    `${getApiV1Url()}/automation/workflows`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function toggleAutomationWorkflowApi(
+  accessToken: string,
+  workflowId: string,
+  isEnabled: boolean,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AutomationWorkflowRecord>(
+    `${getApiV1Url()}/automation/workflows/${workflowId}`,
+    "PATCH",
+    accessToken,
+    organizationId,
+    { is_enabled: isEnabled }
+  );
+}
+
+export function fetchAutomationExecutionsApi(
+  accessToken: string,
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AutomationExecutionRecord[]>(
+    `${getApiV1Url()}/automation/executions`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function triggerAutomationWorkflowApi(
+  accessToken: string,
+  payload: {
+    event_type:
+      | "critical_alert"
+      | "high_risk_incident"
+      | "daily_summary"
+      | "weekly_report"
+      | "evidence_mismatch"
+      | "whatsapp_alert";
+    title: string;
+    summary: string;
+    severity?: "info" | "low" | "medium" | "high" | "critical";
+    channels?: Array<"n8n_webhook" | "smtp" | "whatsapp" | "in_app">;
+    idempotency_key?: string;
+    dataset_mode?: "live" | "demo";
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<AutomationExecutionRecord[]>(
+    `${getApiV1Url()}/automation/trigger`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
+  );
+}
+
+export type Phase10ReportType =
+  | "daily_security"
+  | "weekly_security"
+  | "incident_response"
+  | "forensic_investigation"
+  | "vulnerability_assessment"
+  | "ml_evaluation"
+  | "executive_posture";
+
+export interface ReportCenterRecord {
+  id: string;
+  organization_id: string;
+  report_code: string | null;
+  title: string;
+  report_type: string;
+  format: "pdf" | "csv";
+  status: string;
+  is_synthetic: boolean;
+  storage_bucket: string;
+  storage_path: string;
+  generated_by: string | null;
+  summary_json: Record<string, unknown>;
+  signed_url: string | null;
+  expires_in_seconds: number | null;
+  created_at: string;
+}
+
+export function fetchReportsApi(
+  accessToken: string,
+  organizationId?: string | null,
+  filters?: { reportType?: string; format?: string; datasetMode?: string }
+) {
+  const qs = new URLSearchParams();
+  if (filters?.reportType && filters.reportType !== "all")
+    qs.set("report_type", filters.reportType);
+  if (filters?.format && filters.format !== "all") qs.set("format", filters.format);
+  if (filters?.datasetMode && filters.datasetMode !== "all")
+    qs.set("dataset_mode", filters.datasetMode);
+  const query = qs.toString() ? `?${qs.toString()}` : "";
+  return apiJsonRequest<ReportCenterRecord[]>(
+    `${getApiV1Url()}/reports${query}`,
+    "GET",
+    accessToken,
+    organizationId
+  );
+}
+
+export function generateReportApi(
+  accessToken: string,
+  payload: {
+    report_type: Phase10ReportType;
+    format: "pdf" | "csv";
+    title?: string;
+    dataset_mode?: "live" | "demo";
+  },
+  organizationId?: string | null
+) {
+  return apiJsonRequest<ReportCenterRecord>(
+    `${getApiV1Url()}/reports/generate`,
+    "POST",
+    accessToken,
+    organizationId,
+    payload
   );
 }

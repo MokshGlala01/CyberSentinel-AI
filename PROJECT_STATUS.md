@@ -1,8 +1,8 @@
 # CyberSentinel AI — Project Status
 
-**Current Phase:** Phase 9 — Cyber Threat Intelligence & Authorized Vulnerability Assessment (**Complete**)  
-**Last Updated:** 2026-12-18  
-**Next Milestone:** Phase 10 — n8n SOAR Automation & Final Production Hardening
+**Current Phase:** Phase 10 — AI Cybersecurity Assistant, n8n Automation & Report Generation (**Complete**)  
+**Last Updated:** 2026-12-19  
+**Next Milestone:** Production Deployment, Live n8n/Wazuh Lab Validation & Final Academic Review
 
 ---
 
@@ -16,21 +16,20 @@
 - **Phase 6 *(Complete)*:** Digital forensics cases (`009_digital_forensics_cases.sql`), SHA-256 tamper-evident custody hash chaining, private evidence vault, timeline reconstruction, ReportLab PDF forensic reports, and `/dashboard/forensics` + `/dashboard/evidence` workflows (`a6d1881`).
 - **Phase 7 *(Complete)*:** Wazuh Indexer (`:9200`) & Server API (`:55000`) connectors with strict TLS/CA verification, Snort IDS ingestion & priority mapping, offline sample fallbacks, Network Monitoring & observed topology UI, and isolated VirtualBox lab hardening guide (`67e8d58`).
 - **Phase 8 *(Complete)*:** Reproducible UNSW-NB15 leak-free pipelines (`ml/preprocessing/`), Random Forest (`85.50%` acc / `0.9779` ROC-AUC), Isolation Forest (`73.13%` acc / `0.7863` ROC-AUC), FastAPI `/api/v1/ml/*` inference endpoints, and `/dashboard/ai-detection` (`44d6c4d`, `5e972f5`).
+- **Phase 9 *(Complete)*:** Server-side CTI adapters (VirusTotal, AbuseIPDB, NVD, MITRE), authorized asset ownership & approval workflows, Nmap XML / OWASP ZAP JSON imports with file upload & extracted preview, PDF vuln reports, and live Supabase migration `012` (`4173365`, `197f710`, `0416f06`, `7739e1e`).
 
 ---
 
-## 2. Phase 9 Deliverables Checklist *(Complete)*
+## 2. Phase 10 Deliverables Checklist *(Complete)*
 
 | Task | Status | Notes |
 | :--- | :--- | :--- |
-| CTI Database Migration (`012_threat_intel_and_vuln_assessment.sql`) | Complete | Extended `assets`, `threat_indicators`, `scan_jobs`, `vulnerability_findings`, `report_records`, and added `threat_intel_lookups` cache/history table with organization RLS policies |
-| Server-Side CTI Adapters (`backend/app/services/cti_service.py`) | Complete | VirusTotal v3, AbuseIPDB v2, NVD CVE API v2.0, and MITRE ATT&CK catalog with strict input validation, approved host allowlists, 15m TTL caching, HTTP 429 rate-limit handling, and zero fabricated outputs |
-| MITRE ATT&CK Mapping (`backend/app/services/mitre_catalog.py`) | Complete | 14 ATT&CK techniques mapped across tactics with live/demo SIEM event & IOC correlation counts |
-| Authorized Vulnerability Assessment (`backend/app/services/vuln_service.py`) | Complete | Asset ownership/authorization workflow, Admin scan approval gate, strict RFC 1918 / lab allowlist enforcement (`_is_allowlisted_host_or_ip`), non-destructive HTTP header & TLS checks, XXE-safe Nmap XML import, and OWASP ZAP JSON import |
-| PDF Vulnerability Reports (`backend/app/services/vuln_report_service.py`) | Complete | Generates ReportLab vulnerability assessment PDFs stored in private `reports` storage with short-lived signed download URLs |
-| CTI & Assessment REST APIs (`cti.py`, `assessment.py`) | Complete | Added `/api/v1/cti/*` (`lookup`, `history`, `iocs`, `cves`, `mitre`) and `/api/v1/assessment/*` (`assets/{id}/authorize`, `scans/*`, `import/nmap`, `import/zap`, `vulnerabilities/*`, `reports/pdf`) |
-| Frontend Dashboards (`/intelligence`, `/scans`, `/vulnerabilities`, `/endpoints`) | Complete | Upgraded CTI lookup console, CVE explorer, IOC manager, ATT&CK matrix, authorized lab scan approval queue, Nmap/ZAP importers, remediation tracker, PDF export, and isolated Demo Mode fixtures |
-| Automated Tests & Browser QA | Complete | Backend `pytest` (`21 passed` incl. `test_phase9_cti_vuln.py`), `ruff check .` (`0` errors), Prettier/ESLint/TypeScript/`next build`, and desktop + mobile Playwright QA (`0` console/network errors) |
+| Migration `013_ai_automation_and_reports.sql` | Complete | Added `ai_messages`, `automation_executions`, extended `report_records` for all 7 report types, CSV exports, and preview summaries with RLS policies |
+| AI Cybersecurity Assistant (`ai_assistant_service.py`, `ai_assistant.py`) | Complete | Server-side Gemini adapter (`GEMINI_API_KEY` via header), secret redaction, prompt-injection fencing, rule-based fallback, org-scoped context (no raw evidence upload), rate limits, and conversation history |
+| n8n Automation & Webhooks (`automation_service.py`, `automation.py`, `automation/workflows/`) | Complete | 6 importable n8n workflow JSON templates, HMAC-SHA256 signing & verification, idempotency keys, retry backoff, rate limits, in-app notifications, optional SMTP & WhatsApp Cloud API adapters, and delivery log ledger |
+| Report Generation Center (`report_center_service.py`, `reports.py`) | Complete | ReportLab PDF & CSV exports for all 7 required report types with branding, report ID, timestamp, analyst details, severity counts, findings, evidence references, recommendations, limitations, conclusion, preview modal, and signed downloads |
+| Frontend Dashboards (`/ai-assistant`, `/automation`, `/reports`) | Complete | Upgraded with XSS-safe markdown renderer, 10 suggested SOC prompts, redaction/injection badges, 6 workflow cards with JSON download & test trigger, delivery history table, and full Report Center |
+| Documentation & Automated Tests | Complete | Updated `automation/README.md`, `automation/.env.example`, added `test_phase10_ai_automation_reports.py`, verified backend `ruff` + `pytest`, frontend `prettier`/`eslint`/`typecheck`/`next build`, and browser QA |
 
 ---
 

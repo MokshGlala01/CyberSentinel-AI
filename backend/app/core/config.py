@@ -73,6 +73,23 @@ class Settings(BaseSettings):
 
     # Generative AI SOC Assistant (Phase 10 - server-side only)
     GEMINI_API_KEY: str | None = None
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    AI_RATE_LIMIT_PER_MINUTE: int = 20
+
+    # n8n SOAR Automation & Optional Notification Channels (Phase 10)
+    N8N_WEBHOOK_BASE_URL: str | None = None
+    N8N_WEBHOOK_SECRET: str | None = None
+    AUTOMATION_RATE_LIMIT_PER_MINUTE: int = 30
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_FROM_EMAIL: str | None = None
+    SMTP_USE_TLS: bool = True
+    WHATSAPP_API_URL: str | None = None
+    WHATSAPP_ACCESS_TOKEN: str | None = None
+    WHATSAPP_PHONE_NUMBER_ID: str | None = None
+    WHATSAPP_DEFAULT_RECIPIENT: str | None = None
 
     @property
     def effective_supabase_secret_key(self) -> str | None:

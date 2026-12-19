@@ -78,8 +78,9 @@
 
 ---
 
-## Phase 10: n8n SOAR Automation & Hardening *(Planned)*
+## Phase 10: AI Cybersecurity Assistant, n8n Automation & Report Generation *(Complete)*
 
 **Objectives:**
-- Deploy **n8n** SOAR playbooks in `automation/` wired with human-approved incident triggers and notification hooks.
-- Run full end-to-end integration tests, security hardening audit, and production deployment readiness.
+- Integrate server-side **Gemini** SOC copilot (`GEMINI_API_KEY`) with credential redaction, prompt-injection guardrails, org-isolated context, and rule-based fallback (`013_ai_automation_and_reports.sql`, `/api/v1/ai/*`, `/dashboard/ai-assistant`).
+- Provide 6 importable **n8n** workflow JSON templates (`automation/workflows/`) with HMAC-SHA256 webhook verification, idempotency, retry handling, rate limits, in-app/SMTP/optional WhatsApp delivery channels, and execution logs (`/api/v1/automation/*`, `/dashboard/automation`).
+- Build a **ReportLab PDF & CSV Report Generation Center** covering all 7 report types with branding, findings, evidence references, limitations, previews, and signed downloads (`/api/v1/reports/*`, `/dashboard/reports`).

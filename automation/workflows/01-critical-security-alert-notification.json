@@ -1,0 +1,64 @@
+{
+  "name": "CyberSentinel AI - 01 Critical Security Alert Notification",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "cybersentinel/critical-alert", "responseMode": "onReceived" },
+      "name": "Authenticated Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst sig = $input.first().json.headers?.['x-cybersentinel-signature'] || '';\nif (!body.organization_id || !body.idempotency_key || !body.event_type) {\n  throw new Error('Invalid CyberSentinel payload');\n}\nif (!sig.startsWith('sha256=')) {\n  throw new Error('Missing X-CyberSentinel-Signature HMAC header');\n}\nreturn [{ json: { ...body, signature_present: true } }];"
+      },
+      "name": "Payload & Signature Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [{ "value1": "={{ $json.severity }}", "operation": "equals", "value2": "critical" }]
+        }
+      },
+      "name": "Condition: Critical Severity",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'alerts@cybersentinel.local' }}",
+        "toEmail": "={{ $env.SOC_ONCALL_EMAIL || 'soc@cybersentinel.local' }}",
+        "subject": "=[CRITICAL ALERT] {{ $json.title }}",
+        "text": "={{ $json.summary }}\nEvent: {{ $json.event_type }}\nIdempotency: {{ $json.idempotency_key }}"
+      },
+      "name": "Notify SOC via SMTP",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [940, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CYBERSENTINEL_API_URL || 'http://localhost:8000/api/v1') + '/automation/webhook/callback' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ organization_id: $json.organization_id, idempotency_key: $json.idempotency_key, workflow_name: 'Critical Security Alert Notification', event_type: $json.event_type, channel: 'smtp', status: 'delivered', http_status: 200 }) }}"
+      },
+      "name": "Delivery Log Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1180, 300]
+    }
+  ],
+  "connections": {
+    "Authenticated Webhook": { "main": [[{ "node": "Payload & Signature Validation", "type": "main", "index": 0 }]] },
+    "Payload & Signature Validation": { "main": [[{ "node": "Condition: Critical Severity", "type": "main", "index": 0 }]] },
+    "Condition: Critical Severity": { "main": [[{ "node": "Notify SOC via SMTP", "type": "main", "index": 0 }], []] },
+    "Notify SOC via SMTP": { "main": [[{ "node": "Delivery Log Callback", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

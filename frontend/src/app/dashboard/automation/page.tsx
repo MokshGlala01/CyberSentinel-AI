@@ -1,8 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, FlaskConical, Play, ShieldCheck, Workflow } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  Bell,
+  Download,
+  FlaskConical,
+  Play,
+  RefreshCw,
+  ShieldCheck,
+  Workflow,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/auth-context";
@@ -15,69 +24,425 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { DEMO_PLAYBOOKS } from "@/data/demo-soc-data";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DEMO_AUTOMATION_EXECUTIONS,
+  DEMO_AUTOMATION_WORKFLOWS,
+  DEMO_N8N_TEMPLATES,
+} from "@/data/phase10-demo-data";
 import { PHASE5_DEMO_PLAYBOOKS } from "@/data/phase5-demo-data";
-import { fetchPlaybooksApi, type ResponsePlaybookRecord } from "@/lib/api";
+import {
+  fetchAutomationChannelStatusApi,
+  fetchAutomationExecutionsApi,
+  fetchAutomationWorkflowsApi,
+  fetchPlaybooksApi,
+  fetchWorkflowTemplatesApi,
+  toggleAutomationWorkflowApi,
+  triggerAutomationWorkflowApi,
+  type AutomationChannelStatusRecord,
+  type AutomationExecutionRecord,
+  type AutomationWorkflowRecord,
+  type ResponsePlaybookRecord,
+  type WorkflowTemplateRecord,
+} from "@/lib/api";
 
 export default function AutomationPage() {
-  const { accessToken, activeOrgId, isDemoMode } = useAuth();
+  const { accessToken, activeOrgId, activeRole, isDemoMode } = useAuth();
   const [playbooks, setPlaybooks] =
     useState<ResponsePlaybookRecord[]>(PHASE5_DEMO_PLAYBOOKS);
+  const [workflows, setWorkflows] = useState<AutomationWorkflowRecord[]>(
+    DEMO_AUTOMATION_WORKFLOWS
+  );
+  const [templates, setTemplates] =
+    useState<WorkflowTemplateRecord[]>(DEMO_N8N_TEMPLATES);
+  const [executions, setExecutions] = useState<AutomationExecutionRecord[]>(
+    DEMO_AUTOMATION_EXECUTIONS
+  );
+  const [channels, setChannels] = useState<AutomationChannelStatusRecord>({
+    n8n_webhook_configured: false,
+    webhook_secret_configured: false,
+    smtp_configured: false,
+    whatsapp_configured: false,
+    in_app_enabled: true,
+  });
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const demoSeqRef = useRef(1);
 
-  const loadPlaybooks = useCallback(async () => {
-    if (isDemoMode || !accessToken || !activeOrgId) return;
-    const res = await fetchPlaybooksApi(accessToken, activeOrgId);
-    if (res.ok && res.data && res.data.length > 0) {
-      setPlaybooks(res.data);
+  const liveMode = !isDemoMode && Boolean(accessToken && activeOrgId);
+  const isAdmin = !liveMode || activeRole === "administrator";
+  const canTrigger =
+    !liveMode || activeRole === "administrator" || activeRole === "soc_analyst";
+
+  const loadAll = useCallback(async () => {
+    if (!liveMode || !accessToken || !activeOrgId) {
+      setWorkflows(DEMO_AUTOMATION_WORKFLOWS);
+      setTemplates(DEMO_N8N_TEMPLATES);
+      setExecutions(DEMO_AUTOMATION_EXECUTIONS);
+      return;
     }
-  }, [accessToken, activeOrgId, isDemoMode]);
+    const [pbRes, wfRes, tplRes, execRes, chRes] = await Promise.all([
+      fetchPlaybooksApi(accessToken, activeOrgId),
+      fetchAutomationWorkflowsApi(accessToken, activeOrgId),
+      fetchWorkflowTemplatesApi(accessToken, activeOrgId),
+      fetchAutomationExecutionsApi(accessToken, activeOrgId),
+      fetchAutomationChannelStatusApi(accessToken, activeOrgId),
+    ]);
+    if (pbRes.ok && pbRes.data?.length) setPlaybooks(pbRes.data);
+    if (wfRes.ok && wfRes.data) setWorkflows(wfRes.data);
+    if (tplRes.ok && tplRes.data) setTemplates(tplRes.data);
+    if (execRes.ok && execRes.data) setExecutions(execRes.data);
+    if (chRes.ok && chRes.data) setChannels(chRes.data);
+  }, [accessToken, activeOrgId, liveMode]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
-      void loadPlaybooks();
+      void loadAll();
     });
     return () => cancelAnimationFrame(id);
-  }, [loadPlaybooks]);
+  }, [loadAll]);
+
+  const handleToggle = async (wf: AutomationWorkflowRecord) => {
+    if (!liveMode || !accessToken || !activeOrgId) {
+      setWorkflows((prev) =>
+        prev.map((item) =>
+          item.id === wf.id ? { ...item, is_enabled: !item.is_enabled } : item
+        )
+      );
+      toast.success(`${wf.name} ${wf.is_enabled ? "disabled" : "enabled"} (Demo Mode).`);
+      return;
+    }
+    const res = await toggleAutomationWorkflowApi(
+      accessToken,
+      wf.id,
+      !wf.is_enabled,
+      activeOrgId
+    );
+    if (!res.ok) {
+      toast.error(res.error ?? "Failed to update workflow status");
+      return;
+    }
+    toast.success(`Updated '${wf.name}' status.`);
+    await loadAll();
+  };
+
+  const handleTrigger = async (wf: AutomationWorkflowRecord) => {
+    setBusyId(wf.id);
+    if (!liveMode || !accessToken || !activeOrgId) {
+      const nowIso = new Date().toISOString();
+      const seq = demoSeqRef.current++;
+      const execRow: AutomationExecutionRecord = {
+        id: `demo-exec-${seq}`,
+        organization_id: "demo-org",
+        workflow_id: wf.id,
+        workflow_name: wf.name,
+        event_type: wf.trigger_event,
+        idempotency_key: `demo-${wf.trigger_event}-${seq}`,
+        channel: "in_app",
+        status: "delivered",
+        signature_verified: true,
+        retry_count: 0,
+        http_status: 200,
+        payload_summary: { title: `Dry Run: ${wf.name}`, severity: "high" },
+        error_message: null,
+        is_synthetic: true,
+        delivered_at: nowIso,
+        created_at: nowIso,
+      };
+      setExecutions((prev) => [execRow, ...prev]);
+      setWorkflows((prev) =>
+        prev.map((item) => (item.id === wf.id ? { ...item, last_run_at: nowIso } : item))
+      );
+      setBusyId(null);
+      toast.success(`Simulated webhook execution for '${wf.name}' (Demo Mode).`);
+      return;
+    }
+
+    const res = await triggerAutomationWorkflowApi(
+      accessToken,
+      {
+        event_type: wf.trigger_event as
+          | "critical_alert"
+          | "high_risk_incident"
+          | "daily_summary"
+          | "weekly_report"
+          | "evidence_mismatch"
+          | "whatsapp_alert",
+        title: `Test Dispatch: ${wf.name}`,
+        summary: `Manual workflow verification triggered from CyberSentinel Automation Console.`,
+        severity: "high",
+        channels: ["in_app", "n8n_webhook"],
+        dataset_mode: "live",
+      },
+      activeOrgId
+    );
+    setBusyId(null);
+    if (!res.ok) {
+      toast.error(res.error ?? "Workflow dispatch failed");
+      return;
+    }
+    toast.success(`Dispatched '${wf.name}' (${res.data?.length ?? 0} channel logs).`);
+    await loadAll();
+  };
+
+  const handleDownloadTemplate = (wfName: string) => {
+    const match = templates.find((t) => t.name === wfName);
+    if (!match) {
+      toast.error("Template JSON not found.");
+      return;
+    }
+    const blob = new Blob([JSON.stringify(match.workflow_json, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = match.filename;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success(`Downloaded '${match.filename}'.`);
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-heading text-xl font-bold">
-            Defensive Playbooks &amp; SOAR Automation
+            n8n Automation &amp; Defensive Playbooks
           </h2>
           <p className="text-muted-foreground text-xs">
-            Phase 5 defensive incident playbooks (simulated containment by default, human
-            approval required) paired with upcoming Phase 6 n8n SOAR workflow templates.
+            HMAC-SHA256 authenticated n8n webhooks, idempotent notification delivery
+            (in-app, SMTP, optional WhatsApp), and approval-gated playbooks.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {!liveMode && (
+            <Badge variant="warning" className="gap-1 font-mono text-[10px]">
+              <FlaskConical className="size-3" />
+              DEMO AUTOMATION
+            </Badge>
+          )}
+          <Button size="xs" variant="outline" onClick={() => void loadAll()}>
+            <RefreshCw className="size-3" />
+            Refresh
+          </Button>
+          <Button asChild size="xs">
+            <Link href="/dashboard/incidents">
+              Open Incidents
+              <ArrowRight className="size-3" />
+            </Link>
+          </Button>
+        </div>
+      </div>
 
-        <Button asChild size="sm">
-          <Link href="/dashboard/incidents">
-            Open Incidents to Execute
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </Button>
+      {/* Channel Readiness Strip */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { label: "In-App Notifications", ready: channels.in_app_enabled },
+          { label: "n8n Webhook", ready: channels.n8n_webhook_configured },
+          { label: "SMTP Email", ready: channels.smtp_configured },
+          { label: "WhatsApp Cloud API", ready: channels.whatsapp_configured },
+        ].map((ch) => (
+          <Card key={ch.label} className="glass-panel">
+            <CardContent className="flex items-center justify-between p-3 text-xs">
+              <span className="flex items-center gap-2 font-medium">
+                <Bell className="size-3.5 text-[#00D9FF]" />
+                {ch.label}
+              </span>
+              <Badge
+                variant={ch.ready ? "success" : "outline"}
+                className="font-mono text-[10px]"
+              >
+                {ch.ready ? "CONFIGURED" : "UNCONFIGURED"}
+              </Badge>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <div className="flex items-start gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 p-3 text-xs text-cyan-200">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#00D9FF]" />
         <span>
-          <strong>Containment Guardrail:</strong> All defensive playbooks run in{" "}
-          <span className="font-mono underline">SIMULATED MODE</span> by default.
-          Non-simulated action proposals require explicit Administrator approval inside an
-          Incident Investigation case.
+          <strong>Workflow Architecture:</strong> CyberSentinel Backend → HMAC-SHA256
+          Webhook → Payload Validation → Condition → Notification → Delivery Log Callback.
+          All containment playbooks remain <strong>SIMULATED BY DEFAULT</strong>.
         </span>
       </div>
 
-      {/* Phase 5 Defensive Playbooks */}
+      {/* 6 Importable n8n Workflow Templates */}
       <div className="space-y-3">
         <h3 className="font-heading text-base font-semibold">
-          Active Defensive Response Playbooks ({playbooks.length})
+          n8n Notification &amp; Report Workflows ({workflows.length})
+        </h3>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {workflows.map((wf) => {
+            const channelsList = Array.isArray(wf.config?.channels)
+              ? (wf.config.channels as string[])
+              : ["n8n_webhook"];
+            return (
+              <Card key={wf.id} className="glass-panel flex flex-col justify-between">
+                <CardHeader>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="border-primary/30 bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg border">
+                      <Workflow className="size-4" />
+                    </div>
+                    <Badge
+                      variant={wf.is_enabled ? "success" : "secondary"}
+                      className="font-mono text-[10px] uppercase"
+                    >
+                      {wf.is_enabled ? "ENABLED" : "DISABLED"}
+                    </Badge>
+                  </div>
+                  <CardTitle className="mt-2 text-base">{wf.name}</CardTitle>
+                  <CardDescription className="font-mono text-[11px]">
+                    Trigger: {wf.trigger_event}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-muted-foreground text-xs">
+                    {String(
+                      wf.config?.description ?? "Importable n8n workflow template."
+                    )}
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {channelsList.map((c) => (
+                      <Badge key={c} variant="outline" className="font-mono text-[9px]">
+                        {c}
+                      </Badge>
+                    ))}
+                  </div>
+                  <div className="text-muted-foreground font-mono text-[10px]">
+                    Last Run:{" "}
+                    {wf.last_run_at ? new Date(wf.last_run_at).toLocaleString() : "Never"}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 border-t border-white/10 pt-2">
+                    {canTrigger && (
+                      <Button
+                        size="xs"
+                        disabled={busyId === wf.id || !wf.is_enabled}
+                        onClick={() => void handleTrigger(wf)}
+                      >
+                        <Play className="size-3" />
+                        Test Trigger
+                      </Button>
+                    )}
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => handleDownloadTemplate(wf.name)}
+                    >
+                      <Download className="size-3" />
+                      JSON
+                    </Button>
+                    {isAdmin && (
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => void handleToggle(wf)}
+                      >
+                        {wf.is_enabled ? "Disable" : "Enable"}
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Execution History & Delivery Log */}
+      <Card className="glass-panel">
+        <CardHeader>
+          <CardTitle className="text-base">
+            Execution History &amp; Delivery Log ({executions.length})
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Tracks HMAC signature verification, idempotency keys, retries, and channel
+            delivery outcomes.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Workflow / Event</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Signature</TableHead>
+                <TableHead>Retries</TableHead>
+                <TableHead>Timestamp</TableHead>
+                <TableHead>Notes / Error</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {executions.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="text-muted-foreground py-6 text-center text-xs"
+                  >
+                    No automation executions recorded yet.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                executions.map((ex) => (
+                  <TableRow key={ex.id}>
+                    <TableCell className="font-mono text-xs">
+                      <div className="font-semibold">{ex.workflow_name}</div>
+                      <div className="text-muted-foreground text-[10px]">
+                        {ex.event_type} · {ex.idempotency_key.slice(0, 18)}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs uppercase">
+                      {ex.channel}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          ex.status === "delivered"
+                            ? "success"
+                            : ex.status === "failed" || ex.status === "rate_limited"
+                              ? "destructive"
+                              : "warning"
+                        }
+                        className="font-mono text-[10px] uppercase"
+                      >
+                        {ex.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">
+                      {ex.signature_verified ? "Verified" : "Unverified"}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{ex.retry_count}</TableCell>
+                    <TableCell className="font-mono text-[11px]">
+                      {new Date(ex.created_at).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground max-w-xs text-xs">
+                      {ex.error_message ?? "Delivered cleanly."}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Active Phase 5 Defensive Playbooks */}
+      <div className="space-y-3">
+        <h3 className="font-heading text-base font-semibold">
+          Incident Response Playbooks ({playbooks.length})
         </h3>
         <div className="grid gap-4 md:grid-cols-2">
           {playbooks.map((pb) => (
-            <Card key={pb.id} className="glass-panel flex flex-col justify-between">
+            <Card key={pb.id} className="glass-panel">
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="purple" className="font-mono text-[10px]">
@@ -90,102 +455,6 @@ export default function AutomationPage() {
                 <CardTitle className="mt-2 text-base">{pb.name}</CardTitle>
                 <CardDescription className="text-xs">{pb.description}</CardDescription>
               </CardHeader>
-
-              <CardContent className="space-y-3">
-                <ul className="text-muted-foreground space-y-1.5 text-xs">
-                  {pb.steps.map((st) => (
-                    <li
-                      key={st.step_number}
-                      className="bg-background/60 flex items-center justify-between gap-2 rounded px-2.5 py-1.5"
-                    >
-                      <span>
-                        {st.step_number}. {st.title}
-                      </span>
-                      {st.requires_approval && (
-                        <Badge variant="outline" className="font-mono text-[9px]">
-                          Approval Gate
-                        </Badge>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="border-border flex items-center justify-between border-t pt-3">
-                  <span className="text-muted-foreground font-mono text-[11px]">
-                    Key: {pb.playbook_key}
-                  </span>
-                  <Button asChild size="xs" variant="outline">
-                    <Link href="/dashboard/incidents">
-                      <Play className="size-3" />
-                      Run on Incident
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-
-      {/* Phase 6 n8n External Webhook Templates */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <h3 className="font-heading text-base font-semibold">
-            External n8n SOAR Workflow Templates
-          </h3>
-          <Badge variant="warning" className="gap-1 font-mono text-[10px]">
-            <FlaskConical className="size-3" />
-            Phase 6 n8n Webhook Preview
-          </Badge>
-        </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {DEMO_PLAYBOOKS.map((pb) => (
-            <Card key={pb.id} className="glass-panel flex flex-col justify-between">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="border-primary/30 bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg border">
-                    <Workflow className="size-4" />
-                  </div>
-                  <Badge
-                    variant={pb.status === "active" ? "success" : "secondary"}
-                    className="uppercase"
-                  >
-                    {pb.status}
-                  </Badge>
-                </div>
-                <CardTitle className="mt-3 text-base">{pb.name}</CardTitle>
-                <CardDescription className="font-mono text-xs">
-                  Trigger: {pb.trigger}
-                </CardDescription>
-              </CardHeader>
-
-              <CardContent className="space-y-4">
-                <ul className="text-muted-foreground space-y-1.5 text-xs">
-                  {pb.actions.map((act) => (
-                    <li key={act} className="bg-background/60 rounded px-2.5 py-1.5">
-                      • {act}
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="border-border flex items-center justify-between border-t pt-3">
-                  <span className="text-muted-foreground font-mono text-[11px]">
-                    Runs (24h): {pb.runs24h} · {pb.avgLatency}
-                  </span>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() =>
-                      toast.success(`Simulated dry-run for ${pb.id}`, {
-                        description: pb.name,
-                      })
-                    }
-                  >
-                    <Play className="size-3" />
-                    Dry Run
-                  </Button>
-                </div>
-              </CardContent>
             </Card>
           ))}
         </div>

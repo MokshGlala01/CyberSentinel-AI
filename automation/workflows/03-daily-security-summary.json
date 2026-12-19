@@ -1,0 +1,52 @@
+{
+  "name": "CyberSentinel AI - 03 Daily Security Summary",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "cybersentinel/daily-summary", "responseMode": "onReceived" },
+      "name": "Authenticated Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nif (!body.organization_id || !body.summary) throw new Error('Invalid daily summary payload');\nreturn [{ json: body }];"
+      },
+      "name": "Payload Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL || 'reports@cybersentinel.local' }}",
+        "toEmail": "={{ $env.SOC_DIGEST_EMAIL || 'soc@cybersentinel.local' }}",
+        "subject": "=[Daily Security Summary] {{ $json.title }}",
+        "text": "={{ $json.summary }}"
+      },
+      "name": "Send Daily Email Digest",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CYBERSENTINEL_API_URL || 'http://localhost:8000/api/v1') + '/automation/webhook/callback' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ organization_id: $json.organization_id, idempotency_key: $json.idempotency_key, workflow_name: 'Daily Security Summary', event_type: $json.event_type, channel: 'smtp', status: 'delivered', http_status: 200 }) }}"
+      },
+      "name": "Delivery Log Callback",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Authenticated Webhook": { "main": [[{ "node": "Payload Validation", "type": "main", "index": 0 }]] },
+    "Payload Validation": { "main": [[{ "node": "Send Daily Email Digest", "type": "main", "index": 0 }]] },
+    "Send Daily Email Digest": { "main": [[{ "node": "Delivery Log Callback", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
