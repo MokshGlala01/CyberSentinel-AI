@@ -6,14 +6,18 @@ Importable workflow templates for Phase 10 automated alerting, digests, forensic
 
 `CyberSentinel backend → Authenticated webhook (HMAC-SHA256) → Payload validation → Condition → Notification → Delivery log callback`
 
-## Included Workflow Templates (`automation/workflows/`)
+## Included Workflow Templates (`automation/n8n/` & `automation/workflows/`)
 
-1. `01-critical-security-alert-notification.json` — Critical SIEM/correlation alert alerts via SMTP + delivery callback.
-2. `02-high-risk-incident-notification.json` — High/critical incident escalation to incident lead.
-3. `03-daily-security-summary.json` — Daily SOC summary email digest.
-4. `04-weekly-cybersecurity-report.json` — Weekly executive cybersecurity report notice.
-5. `05-evidence-integrity-mismatch-notification.json` — Forensic SHA-256 verification failure alert.
-6. `06-optional-whatsapp-notification.json` — Optional Meta WhatsApp Cloud API responder alert.
+Standard import paths under `automation/n8n/`:
+
+1. `critical-alert.json` — Critical SIEM/correlation alert alerts via SMTP + delivery callback.
+2. `incident-notification.json` — High/critical incident escalation to incident lead.
+3. `daily-summary.json` — Daily SOC summary email digest.
+4. `weekly-report.json` — Weekly executive cybersecurity report notice.
+5. `evidence-integrity-alert.json` — Forensic SHA-256 verification failure alert.
+6. `whatsapp-notification.json` — Optional Meta WhatsApp Cloud API responder alert.
+
+*(Numbered copies are also retained under `automation/workflows/01-*.json` .. `06-*.json` for the backend template API.)*
 
 ## Importing Into n8n
 
