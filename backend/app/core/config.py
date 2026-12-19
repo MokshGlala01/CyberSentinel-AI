@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     ABUSEIPDB_API_KEY: str | None = None
     NVD_API_KEY: str | None = None
 
+    # Generative AI SOC Assistant (Phase 10 - server-side only)
+    GEMINI_API_KEY: str | None = None
+
     @property
     def effective_supabase_secret_key(self) -> str | None:
         """Return the configured server-side Supabase secret key."""
