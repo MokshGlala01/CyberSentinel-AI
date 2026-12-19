@@ -1,11 +1,13 @@
 """Organization-isolated SOC endpoints protected by server-side RBAC."""
 
+import ipaddress
 from datetime import datetime, timezone
 from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import OrgContext, get_org_context, require_roles
@@ -118,6 +120,17 @@ def create_asset(
     """Register a monitored asset (Administrator only)."""
     clean_hostname = payload.hostname.strip()
     clean_ip = payload.ip_address.strip()
+    try:
+        ipaddress.ip_address(clean_ip)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                f"Invalid IP address '{clean_ip}'. Enter a valid IPv4 or IPv6 address "
+                "(e.g., 192.168.56.20)."
+            ),
+        ) from exc
+
     validated_url = validate_lab_target_url(payload.target_url)
 
     if payload.authorization_confirmed and not _is_allowlisted_host_or_ip(clean_ip):
@@ -148,7 +161,17 @@ def create_asset(
         authorized_at=datetime.now(timezone.utc) if is_authorized else None,
     )
     db.add(asset)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"An asset with hostname '{clean_hostname}' already exists in this "
+                "organization."
+            ),
+        ) from exc
     db.refresh(asset)
 
     record_audit_event(

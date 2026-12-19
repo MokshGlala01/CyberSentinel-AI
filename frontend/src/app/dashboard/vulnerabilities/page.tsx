@@ -75,9 +75,13 @@ export default function VulnerabilitiesPage() {
     setLoading(false);
     if (vulnRes.ok && vulnRes.data) {
       setItems(vulnRes.data);
+    } else if (!vulnRes.ok && vulnRes.error) {
+      toast.error(`Failed to load vulnerabilities: ${vulnRes.error}`);
     }
     if (assetRes.ok && assetRes.data) {
       setAssets(assetRes.data);
+    } else if (!assetRes.ok && assetRes.error) {
+      toast.error(`Failed to load assets: ${assetRes.error}`);
     }
   }, [accessToken, activeOrgId, isDemoMode]);
 
@@ -213,11 +217,15 @@ export default function VulnerabilitiesPage() {
             <RefreshCw className="size-3" />
             Refresh
           </Button>
-          {isAdmin && (
+          {isAdmin ? (
             <Button size="xs" onClick={() => setAssetDialogOpen(true)}>
               <Plus className="size-3" />
               Register Authorized Asset
             </Button>
+          ) : (
+            <Badge variant="outline" className="font-mono text-[10px]">
+              ROLE: {activeRole ?? "VIEWER"} (ADMIN TO REGISTER)
+            </Badge>
           )}
           {canWrite && activeTab === "findings" && (
             <Button

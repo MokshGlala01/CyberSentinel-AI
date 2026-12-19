@@ -131,7 +131,7 @@ export function RegisterAssetDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-heading flex items-center gap-2 text-base">
             <ShieldCheck className="size-4 text-[#00D9FF]" />
