@@ -1,5 +1,6 @@
 """Organization-isolated SOC endpoints protected by server-side RBAC."""
 
+from datetime import datetime, timezone
 from typing import List
 from uuid import UUID
 
@@ -67,7 +68,10 @@ from app.services.playbook_service import (
     approve_containment_execution,
     execute_playbook_for_incident,
 )
-from app.services.vuln_service import validate_lab_target_url
+from app.services.vuln_service import (
+    _is_allowlisted_host_or_ip,
+    validate_lab_target_url,
+)
 
 router = APIRouter(tags=["SOC Operations"])
 
@@ -112,18 +116,36 @@ def create_asset(
     db: Session = Depends(require_db),
 ) -> AssetOut:
     """Register a monitored asset (Administrator only)."""
+    clean_hostname = payload.hostname.strip()
+    clean_ip = payload.ip_address.strip()
     validated_url = validate_lab_target_url(payload.target_url)
+
+    if payload.authorization_confirmed and not _is_allowlisted_host_or_ip(clean_ip):
+        if not _is_allowlisted_host_or_ip(clean_hostname):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=(
+                    f"Asset IP '{clean_ip}' is outside private/lab allowlists "
+                    "(10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, loopback)."
+                ),
+            )
+
+    is_authorized = bool(payload.ownership_confirmed and payload.authorization_confirmed)
     asset = Asset(
         organization_id=ctx.organization.id,
-        hostname=payload.hostname.strip(),
-        ip_address=payload.ip_address.strip(),
-        os_family=payload.os_family,
+        hostname=clean_hostname,
+        ip_address=clean_ip,
+        os_family=payload.os_family.strip() if payload.os_family else None,
         asset_type=payload.asset_type,
         criticality=payload.criticality,
         target_url=validated_url,
         ownership_confirmed=payload.ownership_confirmed,
         authorization_confirmed=payload.authorization_confirmed,
-        authorization_notes=payload.authorization_notes,
+        authorization_notes=payload.authorization_notes.strip()
+        if payload.authorization_notes
+        else None,
+        authorized_by=ctx.user_id if is_authorized else None,
+        authorized_at=datetime.now(timezone.utc) if is_authorized else None,
     )
     db.add(asset)
     db.commit()
@@ -137,7 +159,11 @@ def create_asset(
         resource_type="asset",
         resource_id=asset.id,
         ip_address=request.client.host if request.client else None,
-        metadata={"hostname": asset.hostname},
+        metadata={
+            "hostname": asset.hostname,
+            "ownership_confirmed": asset.ownership_confirmed,
+            "authorization_confirmed": asset.authorization_confirmed,
+        },
     )
 
     return AssetOut(

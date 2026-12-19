@@ -1270,6 +1270,10 @@ export function createAssetApi(
     os_family?: string;
     asset_type: "server" | "workstation" | "firewall" | "container" | "web_app" | "cloud";
     criticality: "low" | "medium" | "high" | "critical";
+    target_url?: string;
+    ownership_confirmed?: boolean;
+    authorization_confirmed?: boolean;
+    authorization_notes?: string;
   },
   organizationId?: string | null
 ) {

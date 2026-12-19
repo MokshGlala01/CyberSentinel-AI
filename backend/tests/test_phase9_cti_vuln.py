@@ -490,3 +490,49 @@ def test_authorized_assessment_workflow_imports_and_pdf_report(
     assert dl_res.status_code == 200
     assert dl_res.headers["content-type"] == "application/pdf"
     assert dl_res.content[:4] == b"%PDF"
+
+
+def test_create_authorized_asset_persists_authorization_and_blocks_public_ip(
+    phase9_env,
+) -> None:
+    client, _, _ = phase9_env
+    admin_hdr = {"Authorization": f"Bearer {_make_token(ADMIN_A_ID, 'admin@sentinel.test')}"}
+
+    # Public IP marked as authorization_confirmed must be rejected
+    blocked = client.post(
+        "/api/v1/assets",
+        headers=admin_hdr,
+        json={
+            "hostname": "external-server",
+            "ip_address": "8.8.4.4",
+            "os_family": "Linux",
+            "ownership_confirmed": True,
+            "authorization_confirmed": True,
+            "authorization_notes": "Attempted unauthorized public target",
+        },
+    )
+    assert blocked.status_code == 403
+
+    # Isolated lab asset with full authorization info sets authorized_at immediately
+    created = client.post(
+        "/api/v1/assets",
+        headers=admin_hdr,
+        json={
+            "hostname": "lab-ubuntu-01",
+            "ip_address": "192.168.56.20",
+            "os_family": "Ubuntu 24.04 LTS",
+            "asset_type": "server",
+            "criticality": "high",
+            "target_url": "https://192.168.56.20:8443",
+            "ownership_confirmed": True,
+            "authorization_confirmed": True,
+            "authorization_notes": "Owned VirtualBox host-only lab VM; approved by admin.",
+        },
+    )
+    assert created.status_code == 201
+    body = created.json()
+    assert body["ownership_confirmed"] is True
+    assert body["authorization_confirmed"] is True
+    assert body["authorized_at"] is not None
+    assert body["target_url"] == "https://192.168.56.20:8443"
+    assert body["authorization_notes"] == "Owned VirtualBox host-only lab VM; approved by admin."

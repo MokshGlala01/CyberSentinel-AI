@@ -6,6 +6,7 @@ import { FlaskConical, HardDrive, Lock, Plus, Radio, Unlock } from "lucide-react
 import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/auth-context";
+import { RegisterAssetDialog } from "@/components/dashboard/register-asset-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,6 @@ import { Input } from "@/components/ui/input";
 import { MONITORED_ENDPOINTS } from "@/data/demo-soc-data";
 import {
   authorizeAssetApi,
-  createAssetApi,
   fetchAgentsApi,
   fetchAssetsApi,
   registerAgentApi,
@@ -42,15 +42,6 @@ export default function EndpointsPage() {
 
   // Registration dialogs
   const [assetOpen, setAssetOpen] = useState(false);
-  const [hostname, setHostname] = useState("");
-  const [ipAddress, setIpAddress] = useState("192.0.2.60");
-  const [osFamily, setOsFamily] = useState("Ubuntu 24.04 LTS");
-  const [assetType, setAssetType] = useState<
-    "server" | "workstation" | "firewall" | "container" | "web_app" | "cloud"
-  >("server");
-  const [criticality, setCriticality] = useState<"low" | "medium" | "high" | "critical">(
-    "high"
-  );
 
   const [agentOpen, setAgentOpen] = useState(false);
   const [agentName, setAgentName] = useState("");
@@ -94,57 +85,6 @@ export default function EndpointsPage() {
         return { ...ep, status: nextStatus };
       })
     );
-  };
-
-  const handleRegisterAsset = async () => {
-    if (!hostname.trim() || !ipAddress.trim()) {
-      toast.error("Hostname and IP address are required.");
-      return;
-    }
-    setSaving(true);
-    if (isDemoMode || !accessToken) {
-      setEndpoints((prev) => [
-        {
-          id: `EP-DEMO-${Date.now()}`,
-          hostname: hostname.trim(),
-          ip: ipAddress.trim(),
-          os: osFamily.trim() || assetType,
-          agentVersion: "4.9.1",
-          status: "healthy",
-          cpuPercent: 18,
-          memoryPercent: 42,
-          lastHeartbeat: "Just now",
-          openAlerts: 0,
-        },
-        ...prev,
-      ]);
-      setSaving(false);
-      setAssetOpen(false);
-      setHostname("");
-      toast.success("Registered asset in Demo Mode inventory");
-      return;
-    }
-
-    const res = await createAssetApi(
-      accessToken,
-      {
-        hostname: hostname.trim(),
-        ip_address: ipAddress.trim(),
-        os_family: osFamily.trim() || undefined,
-        asset_type: assetType,
-        criticality,
-      },
-      activeOrgId
-    );
-    setSaving(false);
-    if (!res.ok) {
-      toast.error(res.error ?? "Failed to register asset");
-      return;
-    }
-    setAssetOpen(false);
-    setHostname("");
-    toast.success("Asset registered in PostgreSQL inventory");
-    await loadInventory();
   };
 
   const handleRegisterAgent = async () => {
@@ -425,104 +365,35 @@ export default function EndpointsPage() {
         </div>
       )}
 
-      {/* Register Asset Dialog */}
-      <Dialog open={assetOpen} onOpenChange={setAssetOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="font-heading text-base">
-              Register Monitored Asset
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Registered endpoints enable correlation rule matching across organization
-              hosts.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <label className="text-xs font-medium">Hostname</label>
-              <Input
-                value={hostname}
-                onChange={(e) => setHostname(e.target.value)}
-                placeholder="e.g., test-ubuntu"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-xs font-medium">IP Address</label>
-                <Input
-                  value={ipAddress}
-                  onChange={(e) => setIpAddress(e.target.value)}
-                  placeholder="192.0.2.50"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">OS Family</label>
-                <Input
-                  value={osFamily}
-                  onChange={(e) => setOsFamily(e.target.value)}
-                  placeholder="Ubuntu 24.04 LTS"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Asset Type</label>
-                <select
-                  value={assetType}
-                  onChange={(e) =>
-                    setAssetType(
-                      e.target.value as
-                        | "server"
-                        | "workstation"
-                        | "firewall"
-                        | "container"
-                        | "web_app"
-                        | "cloud"
-                    )
-                  }
-                  className="border-input bg-background h-9 w-full rounded-md border px-2 text-xs"
-                >
-                  <option value="server">Server</option>
-                  <option value="workstation">Workstation</option>
-                  <option value="firewall">Firewall</option>
-                  <option value="container">Container</option>
-                  <option value="web_app">Web App</option>
-                  <option value="cloud">Cloud</option>
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium">Criticality</label>
-                <select
-                  value={criticality}
-                  onChange={(e) =>
-                    setCriticality(
-                      e.target.value as "low" | "medium" | "high" | "critical"
-                    )
-                  }
-                  className="border-input bg-background h-9 w-full rounded-md border px-2 text-xs"
-                >
-                  <option value="critical">Critical</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <Button variant="outline" size="sm" onClick={() => setAssetOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                disabled={saving}
-                onClick={() => void handleRegisterAsset()}
-              >
-                {saving ? "Saving..." : "Register Asset"}
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Register Asset Dialog (with ownership & authorization confirmation) */}
+      <RegisterAssetDialog
+        open={assetOpen}
+        onOpenChange={setAssetOpen}
+        accessToken={accessToken}
+        activeOrgId={activeOrgId}
+        isDemoMode={isDemoMode || !accessToken}
+        onCreated={async (created) => {
+          if (isDemoMode || !accessToken) {
+            setEndpoints((prev) => [
+              {
+                id: created.id,
+                hostname: created.hostname,
+                ip: created.ip_address,
+                os: created.os_family || created.asset_type,
+                agentVersion: "4.9.1",
+                status: "healthy",
+                cpuPercent: 18,
+                memoryPercent: 42,
+                lastHeartbeat: "Just now",
+                openAlerts: 0,
+              },
+              ...prev,
+            ]);
+          } else {
+            await loadInventory();
+          }
+        }}
+      />
 
       {/* Register Agent Dialog */}
       <Dialog open={agentOpen} onOpenChange={setAgentOpen}>

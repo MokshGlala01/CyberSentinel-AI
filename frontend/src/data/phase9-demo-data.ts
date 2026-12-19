@@ -1,10 +1,48 @@
 import type {
+  AssetRecord,
   CtiProviderResultRecord,
   MitreTechniqueRecord,
   ScanJobRecord,
   ThreatIndicatorRecord,
   VulnerabilityDetailRecord,
 } from "@/lib/api";
+
+export const DEMO_AUTHORIZED_ASSETS: AssetRecord[] = [
+  {
+    id: "demo-asset-1",
+    organization_id: "demo-org",
+    hostname: "lab-ubuntu-endpoint-01",
+    ip_address: "192.168.56.10",
+    os_family: "Ubuntu 24.04 LTS",
+    asset_type: "server",
+    criticality: "high",
+    status: "active",
+    ownership_confirmed: true,
+    authorization_confirmed: true,
+    authorized_at: "2026-12-18T07:30:00Z",
+    target_url: null,
+    authorization_notes:
+      "Isolated VirtualBox host-only lab endpoint owned by SOC lab team.",
+    created_at: "2026-12-18T07:25:00Z",
+  },
+  {
+    id: "demo-asset-2",
+    organization_id: "demo-org",
+    hostname: "lab-web-dmz-01",
+    ip_address: "192.168.56.25",
+    os_family: "Ubuntu 22.04 LTS (Nginx)",
+    asset_type: "web_app",
+    criticality: "medium",
+    status: "active",
+    ownership_confirmed: true,
+    authorization_confirmed: true,
+    authorized_at: "2026-12-18T07:40:00Z",
+    target_url: "https://192.168.56.25:8443",
+    authorization_notes:
+      "Approved for passive HTTP header checks, TLS inspection, and ZAP baseline import.",
+    created_at: "2026-12-18T07:35:00Z",
+  },
+];
 
 export const DEMO_CTI_IOCS: ThreatIndicatorRecord[] = [
   {
