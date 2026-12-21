@@ -284,7 +284,12 @@ def _dispatch_n8n_webhook(
     for attempt in range(max_retries + 1):
         attempts = attempt
         try:
-            with httpx.Client(timeout=5.0, verify=True, follow_redirects=False) as client:
+            with httpx.Client(
+                timeout=5.0,
+                verify=True,
+                follow_redirects=False,
+                trust_env=False,
+            ) as client:
                 resp = client.post(target_url, content=payload_bytes, headers=headers)
             last_status = resp.status_code
             if 200 <= resp.status_code < 300:
