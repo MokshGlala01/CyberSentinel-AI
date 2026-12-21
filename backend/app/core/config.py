@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_REQUESTS: int = 180
     RATE_LIMIT_WINDOW_SECONDS: int = 60
+    TRUST_PROXY_HEADERS: bool = False
     MAX_INGEST_FILE_BYTES: int = 5 * 1024 * 1024
     MAX_INGEST_RECORDS: int = 1000
     MAX_EVIDENCE_FILE_BYTES: int = 25 * 1024 * 1024

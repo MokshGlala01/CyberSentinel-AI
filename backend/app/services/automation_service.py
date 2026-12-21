@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import smtplib
 import time
@@ -12,6 +13,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Deque, Dict, List, Tuple
+from urllib.parse import urlparse
 from uuid import UUID, uuid4
 
 import httpx
@@ -264,6 +266,24 @@ def _dispatch_n8n_webhook(
     secret = (settings.N8N_WEBHOOK_SECRET or "").strip()
     if not base_url:
         return "skipped", None, 0, False, "N8N_WEBHOOK_BASE_URL is not configured."
+
+    parsed_base = urlparse(base_url)
+    if parsed_base.scheme not in {"http", "https"} or not parsed_base.hostname:
+        return "failed", None, 0, False, "Invalid N8N_WEBHOOK_BASE_URL scheme or host."
+    if parsed_base.username or parsed_base.password:
+        return (
+            "failed",
+            None,
+            0,
+            False,
+            "Embedded credentials in N8N_WEBHOOK_BASE_URL are forbidden.",
+        )
+    try:
+        ip_obj = ipaddress.ip_address(parsed_base.hostname)
+        if ip_obj.is_link_local or ip_obj.is_multicast:
+            return "failed", None, 0, False, "Blocked link-local/metadata n8n webhook destination."
+    except ValueError:
+        pass
 
     path = _EVENT_WEBHOOK_PATHS.get(event_type, "cybersentinel/security-event")
     target_url = f"{base_url}/{path}"

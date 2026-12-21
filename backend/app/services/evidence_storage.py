@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import re
+import secrets
 import time
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -14,6 +15,16 @@ from app.core.config import Settings
 from app.services.supabase_storage import create_short_lived_signed_url
 
 _SAFE_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_EPHEMERAL_FALLBACK_KEY = secrets.token_bytes(32)
+
+
+def _signing_secret(settings: Settings) -> bytes:
+    configured = (
+        settings.SUPABASE_JWT_SECRET or settings.effective_supabase_secret_key
+    )
+    if configured:
+        return configured.encode("utf-8")
+    return _EPHEMERAL_FALLBACK_KEY
 
 
 def _local_vault_root(settings: Settings) -> Path:
@@ -166,11 +177,7 @@ def create_expiring_download_token(
     expires_in_seconds: int,
 ) -> str:
     """Create a short-lived HMAC-signed token for local vault download fallback."""
-    secret = (
-        settings.SUPABASE_JWT_SECRET
-        or settings.effective_supabase_secret_key
-        or "cybersentinel-dev-ephemeral-signing-key"
-    ).encode("utf-8")
+    secret = _signing_secret(settings)
     exp = int(time.time()) + expires_in_seconds
     msg = f"{bucket}:{scoped_path}:{exp}".encode("utf-8")
     sig = hmac.new(secret, msg, hashlib.sha256).hexdigest()
@@ -192,11 +199,7 @@ def verify_expiring_download_token(
         return False
     if exp < int(time.time()):
         return False
-    secret = (
-        settings.SUPABASE_JWT_SECRET
-        or settings.effective_supabase_secret_key
-        or "cybersentinel-dev-ephemeral-signing-key"
-    ).encode("utf-8")
+    secret = _signing_secret(settings)
     msg = f"{bucket}:{scoped_path}:{exp}".encode("utf-8")
     expected_sig = hmac.new(secret, msg, hashlib.sha256).hexdigest()
     return hmac.compare_digest(sig, expected_sig)

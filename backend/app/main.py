@@ -1,16 +1,42 @@
 """FastAPI application entrypoint for CyberSentinel AI."""
 
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
+from typing import AsyncIterator, Callable
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Attach hardened defensive HTTP security headers to all API responses."""
+
+    def __init__(self, app, *, enable_hsts: bool = False) -> None:
+        super().__init__(app)
+        self.enable_hsts = enable_hsts
+
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Response]
+    ) -> Response:
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+        )
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        if self.enable_hsts:
+            response.headers.setdefault(
+                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+            )
+        return response
 
 OPENAPI_TAGS = [
     {"name": "Health", "description": "Service and database readiness checks"},
@@ -60,18 +86,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(application)
 
     application.add_middleware(
+        SecurityHeadersMiddleware,
+        enable_hsts=(resolved_settings.ENVIRONMENT.lower() == "production"),
+    )
+
+    application.add_middleware(
         RateLimitMiddleware,
         enabled=resolved_settings.RATE_LIMIT_ENABLED,
         max_requests=resolved_settings.RATE_LIMIT_REQUESTS,
         window_seconds=resolved_settings.RATE_LIMIT_WINDOW_SECONDS,
+        trust_proxy_headers=resolved_settings.TRUST_PROXY_HEADERS,
     )
 
     application.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.CORS_ORIGINS,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Accept",
+            "X-Organization-Id",
+            "X-CyberSentinel-Signature",
+            "X-CyberSentinel-Event",
+            "X-CyberSentinel-Idempotency-Key",
+        ],
     )
 
     application.include_router(api_router, prefix=resolved_settings.API_V1_PREFIX)

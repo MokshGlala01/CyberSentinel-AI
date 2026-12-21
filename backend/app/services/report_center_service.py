@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import html
 import io
 import json
 from datetime import datetime, timedelta, timezone
@@ -158,7 +159,9 @@ def _gather_report_data(
     sev_counts: Dict[str, int] = {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}
     findings_rows: List[Dict[str, str]] = []
     evidence_refs: List[str] = [
-        f"{ev.original_filename} (SHA-256: {ev.sha256_hash[:16]}...)" for ev in evidence[:8]
+        f"{ev.original_filename or ev.file_name} "
+        f"(SHA-256: {(ev.sha256_hash or 'pending')[:16]}...)"
+        for ev in evidence[:8]
     ]
 
     if report_type in {"daily_security", "weekly_security", "executive_posture"}:
@@ -178,7 +181,7 @@ def _gather_report_data(
             sev_counts[inc.severity] = sev_counts.get(inc.severity, 0) + 1
             findings_rows.append(
                 {
-                    "id": inc.incident_code,
+                    "id": inc.case_number,
                     "title": inc.title,
                     "severity": inc.severity.upper(),
                     "status": inc.status.upper(),
@@ -316,6 +319,19 @@ def _gather_report_data(
     }
 
 
+def _pdf_safe(value: object) -> str:
+    """Escape XML/HTML markup before inserting untrusted strings into ReportLab Paragraphs."""
+    return html.escape(str(value), quote=False)
+
+
+def _sanitize_csv_cell(value: object) -> str:
+    """Neutralize spreadsheet formula injection characters (=, +, -, @, tab, CR)."""
+    text = str(value)
+    if text and text[0] in {"=", "+", "-", "@", "\t", "\r"}:
+        return f"'{text}"
+    return text
+
+
 def _render_pdf(data: Dict[str, Any]) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -350,18 +366,18 @@ def _render_pdf(data: Dict[str, Any]) -> bytes:
 
     story: List[Any] = [
         Paragraph("CYBERSENTINEL AI — DETECT. INVESTIGATE. RESPOND. PROTECT.", brand_style),
-        Paragraph(data["title"], title_style),
+        Paragraph(_pdf_safe(data["title"]), title_style),
         Spacer(1, 6),
         Paragraph(
-            f"<b>Report ID:</b> {data['report_code']} &nbsp;|&nbsp; "
-            f"<b>Generated (UTC):</b> {data['generated_at']}<br/>"
-            f"<b>Analyst:</b> {data['analyst']} &nbsp;|&nbsp; "
-            f"<b>Data Mode:</b> {data['dataset_banner']}",
+            f"<b>Report ID:</b> {_pdf_safe(data['report_code'])} &nbsp;|&nbsp; "
+            f"<b>Generated (UTC):</b> {_pdf_safe(data['generated_at'])}<br/>"
+            f"<b>Analyst:</b> {_pdf_safe(data['analyst'])} &nbsp;|&nbsp; "
+            f"<b>Data Mode:</b> {_pdf_safe(data['dataset_banner'])}",
             body_style,
         ),
         Spacer(1, 10),
         Paragraph("1. Executive Summary", h2_style),
-        Paragraph(data["executive_summary"], body_style),
+        Paragraph(_pdf_safe(data["executive_summary"]), body_style),
         Paragraph("2. Severity Classification", h2_style),
     ]
 
@@ -398,11 +414,11 @@ def _render_pdf(data: Dict[str, Any]) -> bytes:
     for row in data["findings"][:25]:
         table_rows.append(
             [
-                Paragraph(str(row["id"])[:28], cell_style),
-                Paragraph(str(row["title"])[:90], cell_style),
-                Paragraph(str(row["severity"]), cell_style),
-                Paragraph(str(row["status"]), cell_style),
-                Paragraph(str(row["detail"])[:130], cell_style),
+                Paragraph(_pdf_safe(str(row["id"])[:28]), cell_style),
+                Paragraph(_pdf_safe(str(row["title"])[:90]), cell_style),
+                Paragraph(_pdf_safe(row["severity"]), cell_style),
+                Paragraph(_pdf_safe(row["status"]), cell_style),
+                Paragraph(_pdf_safe(str(row["detail"])[:130]), cell_style),
             ]
         )
     findings_table = Table(
@@ -424,17 +440,17 @@ def _render_pdf(data: Dict[str, Any]) -> bytes:
 
     story.append(Paragraph("4. Evidence References", h2_style))
     for ref in data["evidence_references"]:
-        story.append(Paragraph(f"• {ref}", body_style))
+        story.append(Paragraph(f"• {_pdf_safe(ref)}", body_style))
 
     story.append(Paragraph("5. Recommendations", h2_style))
     for rec in data["recommendations"]:
-        story.append(Paragraph(f"• {rec}", body_style))
+        story.append(Paragraph(f"• {_pdf_safe(rec)}", body_style))
 
     story.append(Paragraph("6. Limitations", h2_style))
-    story.append(Paragraph(data["limitations"], body_style))
+    story.append(Paragraph(_pdf_safe(data["limitations"]), body_style))
 
     story.append(Paragraph("7. Conclusion", h2_style))
-    story.append(Paragraph(data["conclusion"], body_style))
+    story.append(Paragraph(_pdf_safe(data["conclusion"]), body_style))
 
     doc.build(story)
     return buf.getvalue()
@@ -459,14 +475,14 @@ def _render_csv(data: Dict[str, Any]) -> bytes:
     for row in data["findings"]:
         writer.writerow(
             [
-                data["report_code"],
-                data["report_type"],
-                mode,
-                row["id"],
-                row["title"],
-                row["severity"],
-                row["status"],
-                row["detail"],
+                _sanitize_csv_cell(data["report_code"]),
+                _sanitize_csv_cell(data["report_type"]),
+                _sanitize_csv_cell(mode),
+                _sanitize_csv_cell(row["id"]),
+                _sanitize_csv_cell(row["title"]),
+                _sanitize_csv_cell(row["severity"]),
+                _sanitize_csv_cell(row["status"]),
+                _sanitize_csv_cell(row["detail"]),
             ]
         )
     return buf.getvalue().encode("utf-8")

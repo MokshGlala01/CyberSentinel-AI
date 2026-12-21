@@ -161,6 +161,7 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
           type="button"
           variant="outline"
           size="sm"
+          aria-label="Open SOC search and command palette"
           onClick={onOpenCommandPalette}
           className="text-muted-foreground gap-2"
         >

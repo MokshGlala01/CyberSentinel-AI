@@ -266,6 +266,8 @@ def download_vuln_pdf_report(
         content=payload_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": 'attachment; filename="vulnerability_assessment_report.pdf"'
+            "Content-Disposition": 'attachment; filename="vulnerability_assessment_report.pdf"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
         },
     )

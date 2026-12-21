@@ -84,3 +84,12 @@
 - Integrate server-side **Gemini** SOC copilot (`GEMINI_API_KEY`) with credential redaction, prompt-injection guardrails, org-isolated context, and rule-based fallback (`013_ai_automation_and_reports.sql`, `/api/v1/ai/*`, `/dashboard/ai-assistant`).
 - Provide 6 importable **n8n** workflow JSON templates (`automation/workflows/`) with HMAC-SHA256 webhook verification, idempotency, retry handling, rate limits, in-app/SMTP/optional WhatsApp delivery channels, and execution logs (`/api/v1/automation/*`, `/dashboard/automation`).
 - Build a **ReportLab PDF & CSV Report Generation Center** covering all 7 report types with branding, findings, evidence references, limitations, previews, and signed downloads (`/api/v1/reports/*`, `/dashboard/reports`).
+
+---
+
+## Phase 11: Comprehensive Testing, Security Review, Debugging & Performance Optimization *(Complete)*
+
+**Objectives:**
+- Execute full static, AST auth, RLS, XSS, SQLi, SSRF, path-traversal, CORS, security-header, and dependency audits; remediate all discovered issues (`docs/security-review.md`).
+- Add composite database indexes (`014_performance_indexes.sql`), React error/loading boundaries, mobile wrapping, and accessibility polish.
+- Execute full backend E2E lifecycle tests (`test_phase11_security_e2e.py`), ML tests, production builds, and 25-route desktop/tablet/mobile browser verification (`docs/testing.md`, `docs/test-results.md`, `docs/known-limitations.md`).

@@ -311,7 +311,7 @@ export default function AiAssistantPage() {
                 variant="outline"
                 disabled={sending}
                 onClick={() => void sendPrompt(prompt)}
-                className="text-[11px]"
+                className="h-auto max-w-full py-1 text-left text-[11px] whitespace-normal"
               >
                 <Sparkles className="size-3 text-[#6366F1]" />
                 {prompt}

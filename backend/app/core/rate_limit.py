@@ -1,4 +1,4 @@
-"""In-memory sliding-window rate limiting middleware."""
+"""In-memory sliding-window rate limiting middleware with safe memory bounds."""
 
 import time
 from collections import defaultdict, deque
@@ -9,6 +9,8 @@ from fastapi import Request, Response, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
+
+_MAX_TRACKED_KEYS = 4096
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -21,25 +23,34 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         enabled: bool = True,
         max_requests: int = 180,
         window_seconds: int = 60,
+        trust_proxy_headers: bool = False,
         exempt_paths: tuple[str, ...] = ("/", "/docs", "/redoc", "/openapi.json", "/api/v1/health"),
     ) -> None:
         super().__init__(app)
         self.enabled = enabled
         self.max_requests = max_requests
         self.window_seconds = window_seconds
+        self.trust_proxy_headers = trust_proxy_headers
         self.exempt_paths = exempt_paths
         self._buckets: dict[str, deque[float]] = defaultdict(deque)
         self._lock = Lock()
 
     def _client_key(self, request: Request) -> str:
-        forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            ip = forwarded.split(",")[0].strip()
-        elif request.client:
-            ip = request.client.host
-        else:
-            ip = "unknown"
+        ip = request.client.host if request.client else "unknown"
+        if self.trust_proxy_headers:
+            forwarded = request.headers.get("x-forwarded-for")
+            if forwarded:
+                ip = forwarded.split(",")[0].strip() or ip
         return f"{ip}:{request.url.path}"
+
+    def _prune_stale_buckets(self, cutoff: float) -> None:
+        stale_keys = [
+            key
+            for key, bucket in self._buckets.items()
+            if not bucket or bucket[-1] <= cutoff
+        ]
+        for key in stale_keys:
+            self._buckets.pop(key, None)
 
     async def dispatch(
         self, request: Request, call_next: Callable[[Request], Response]
@@ -52,6 +63,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         key = self._client_key(request)
 
         with self._lock:
+            if len(self._buckets) > _MAX_TRACKED_KEYS:
+                self._prune_stale_buckets(cutoff)
+
             bucket = self._buckets[key]
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()
