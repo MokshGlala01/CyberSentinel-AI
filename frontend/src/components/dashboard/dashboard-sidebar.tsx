@@ -88,17 +88,29 @@ export function DashboardSidebar() {
 
       <SidebarFooter className="border-sidebar-border border-t p-3 group-data-[collapsible=icon]:hidden">
         {user && !isDemoMode ? (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2">
-            <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-500">
-              <ShieldCheck className="size-3.5 shrink-0" />
-              <span className="truncate font-medium">
-                {activeOrg?.organization_name ?? "Supabase Auth"}
-              </span>
+          activeOrg ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2">
+              <div className="flex min-w-0 items-center gap-2 text-xs text-emerald-500">
+                <ShieldCheck className="size-3.5 shrink-0" />
+                <span className="truncate font-medium">
+                  {activeOrg.organization_name}
+                </span>
+              </div>
+              <Badge variant="success" className="font-mono text-[10px] uppercase">
+                {activeRole ?? "auth"}
+              </Badge>
             </div>
-            <Badge variant="success" className="font-mono text-[10px] uppercase">
-              {activeRole ?? "auth"}
-            </Badge>
-          </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2">
+              <div className="flex min-w-0 items-center gap-2 text-xs text-amber-500">
+                <ShieldCheck className="size-3.5 shrink-0" />
+                <span className="truncate font-medium">Auth Active</span>
+              </div>
+              <Badge variant="warning" className="font-mono text-[10px] uppercase">
+                RBAC Pending
+              </Badge>
+            </div>
+          )
         ) : (
           <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2">
             <div className="flex items-center gap-2 text-xs text-amber-500">
@@ -106,7 +118,7 @@ export function DashboardSidebar() {
               <span className="font-medium">Demo Mode</span>
             </div>
             <Badge variant="warning" className="font-mono text-[10px]">
-              Ph. 3
+              Isolated
             </Badge>
           </div>
         )}

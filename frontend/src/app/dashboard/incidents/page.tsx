@@ -121,7 +121,15 @@ const DEMO_ASSET_OPTIONS = [
 function IncidentsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { accessToken, activeOrgId, activeRole, isDemoMode } = useAuth();
+  const {
+    accessToken,
+    activeOrgId,
+    activeRole,
+    isDemoMode,
+    backendStatus = "idle",
+    backendError = null,
+    switchToDemoMode,
+  } = useAuth();
 
   const isLiveAuthenticated = !isDemoMode && Boolean(accessToken);
 
@@ -167,13 +175,25 @@ function IncidentsPageContent() {
   const readOnlyReason = useMemo(() => {
     if (canWrite) return null;
     if (isLiveAuthenticated && !activeRole) {
-      return "Backend API is unreachable (API: Standby), so live organization permissions could not be verified. Configure NEXT_PUBLIC_API_URL to your deployed HTTPS backend (or enter Demo Mode to test synthetic incidents).";
+      if (backendStatus === "database_unavailable") {
+        return `Backend API is reachable, but the database is unavailable (${backendError ?? "database unreachable"}). Verify Render DATABASE_URL points to Supabase Cloud PostgreSQL.`;
+      }
+      if (backendStatus === "no_organization") {
+        return `Authenticated, but your account has no organization membership (${backendError ?? "403 Forbidden"}). Ask an Administrator to add you to an organization.`;
+      }
+      if (backendStatus === "unauthorized") {
+        return `Backend rejected the Supabase JWT (${backendError ?? "401 Unauthorized"}). Verify SUPABASE_URL and signing configuration on the backend, then sign in again.`;
+      }
+      if (backendStatus === "sync_conflict") {
+        return `Authenticated user is missing from database auth.users (${backendError ?? "409 Conflict"}). Point Render DATABASE_URL to the matching Supabase project.`;
+      }
+      return "Backend API is unreachable or blocked by CORS (API: Standby), so live organization permissions could not be verified. Check Render CORS_ORIGINS includes this frontend origin and NEXT_PUBLIC_API_URL is set correctly — or switch to an isolated Demo Mode session to create synthetic incidents.";
     }
     if (activeRole === "viewer") {
       return "Read-only Viewer role: creating incidents requires SOC Analyst or Administrator permissions.";
     }
     return "Authentication is required to create live incidents. Sign in as an authorized SOC Analyst/Administrator or continue in Demo Mode.";
-  }, [activeRole, canWrite, isLiveAuthenticated]);
+  }, [activeRole, backendError, backendStatus, canWrite, isLiveAuthenticated]);
 
   const loadIncidents = useCallback(async () => {
     if (!isLiveAuthenticated || !accessToken) {
@@ -510,13 +530,34 @@ function IncidentsPageContent() {
       {readOnlyReason && (
         <div
           role="status"
-          className="flex flex-wrap items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-400"
+          className="flex flex-wrap items-start justify-between gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-400"
         >
-          <Lock className="mt-0.5 size-4 shrink-0" />
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-medium">Incident creation is currently unavailable.</p>
-            <p className="text-amber-300/90">{readOnlyReason}</p>
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <Lock className="mt-0.5 size-4 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="font-medium">Incident creation is currently unavailable.</p>
+              <p className="text-amber-300/90">{readOnlyReason}</p>
+            </div>
           </div>
+          {isLiveAuthenticated &&
+            !activeRole &&
+            typeof switchToDemoMode === "function" && (
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={async () => {
+                  await switchToDemoMode();
+                  toast.info("Switched to isolated Demo Mode", {
+                    description:
+                      "Live session signed out. Synthetic incidents are stored separately.",
+                  });
+                }}
+                className="border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+              >
+                <FlaskConical className="size-3" />
+                Switch to Demo Mode
+              </Button>
+            )}
         </div>
       )}
 

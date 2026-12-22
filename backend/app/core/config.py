@@ -105,14 +105,26 @@ class Settings(BaseSettings):
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: str | List[str]) -> List[str]:
-        """Accept either a JSON array, comma-separated string, or list of origins."""
+        """Accept a JSON array, comma-separated string, or list; strip trailing slashes."""
         if isinstance(value, str):
             stripped = value.strip()
             if stripped.startswith("["):
                 parsed = json.loads(stripped)
-                return [str(origin).strip() for origin in parsed if str(origin).strip()]
-            return [origin.strip() for origin in stripped.split(",") if origin.strip()]
-        return value
+                return [
+                    str(origin).strip().rstrip("/")
+                    for origin in parsed
+                    if str(origin).strip().rstrip("/")
+                ]
+            return [
+                origin.strip().rstrip("/")
+                for origin in stripped.split(",")
+                if origin.strip().rstrip("/")
+            ]
+        return [
+            str(origin).strip().rstrip("/")
+            for origin in value
+            if str(origin).strip().rstrip("/")
+        ]
 
 
 @lru_cache

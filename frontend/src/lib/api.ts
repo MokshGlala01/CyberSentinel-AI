@@ -192,9 +192,21 @@ export interface NotificationRecord {
 export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL?.trim();
   if (configured && configured.length > 0) {
-    return configured.replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+    return configured.replace(/\/+$/, "").replace(/(?:\/api\/v1)+$/, "");
   }
   return "http://localhost:8000";
+}
+
+export function isApiUrlLoopbackInProduction(): boolean {
+  if (typeof window === "undefined") return false;
+  const pageHost = window.location.hostname;
+  const isLocalPage =
+    pageHost === "localhost" || pageHost === "127.0.0.1" || pageHost === "::1";
+  if (isLocalPage) return false;
+  const baseUrl = getApiBaseUrl();
+  return /^https?:\/\/(?:localhost|127\.0\.0\.1|\[\:\:1\])(?::\d+)?(?:\/|$)/i.test(
+    baseUrl
+  );
 }
 
 export function getApiV1Url(): string {
@@ -262,21 +274,68 @@ async function parseErrorDetail(res: Response): Promise<string> {
   return errBody.detail ?? `HTTP ${res.status}`;
 }
 
-export async function fetchBackendCurrentUser(
+export type BackendUserErrorKind =
+  | "unreachable"
+  | "unauthorized"
+  | "no_organization"
+  | "sync_conflict"
+  | "database_unavailable"
+  | "error";
+
+export interface BackendUserResult {
+  ok: boolean;
+  status?: number;
+  data?: BackendCurrentUser;
+  error?: string;
+  errorKind?: BackendUserErrorKind;
+}
+
+export async function fetchBackendCurrentUserResult(
   accessToken: string,
   organizationId?: string | null
-): Promise<BackendCurrentUser | null> {
+): Promise<BackendUserResult> {
   try {
     const res = await fetch(`${getApiV1Url()}/auth/me`, {
       method: "GET",
       headers: buildAuthHeaders(accessToken, organizationId),
       cache: "no-store",
     });
-    if (!res.ok) return null;
-    return (await res.json()) as BackendCurrentUser;
-  } catch {
-    return null;
+    if (!res.ok) {
+      const detail = await parseErrorDetail(res);
+      let errorKind: BackendUserErrorKind = "error";
+      if (res.status === 401) errorKind = "unauthorized";
+      else if (res.status === 403) errorKind = "no_organization";
+      else if (res.status === 409) errorKind = "sync_conflict";
+      else if (res.status === 503 || res.status === 502 || res.status === 500) {
+        errorKind = "database_unavailable";
+      }
+      return { ok: false, status: res.status, error: detail, errorKind };
+    }
+    return {
+      ok: true,
+      status: res.status,
+      data: (await res.json()) as BackendCurrentUser,
+    };
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Unable to reach FastAPI backend";
+    const loopbackHint = isApiUrlLoopbackInProduction()
+      ? " (NEXT_PUBLIC_API_URL points to localhost in a production browser.)"
+      : "";
+    return {
+      ok: false,
+      error: `${message}${loopbackHint}`,
+      errorKind: "unreachable",
+    };
   }
+}
+
+export async function fetchBackendCurrentUser(
+  accessToken: string,
+  organizationId?: string | null
+): Promise<BackendCurrentUser | null> {
+  const result = await fetchBackendCurrentUserResult(accessToken, organizationId);
+  return result.ok && result.data ? result.data : null;
 }
 
 export async function updateBackendProfile(

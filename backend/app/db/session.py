@@ -32,7 +32,7 @@ def create_db_engine(database_url: str | None) -> Engine | None:
 
     connect_args = {}
     if normalized.startswith("postgresql+psycopg://"):
-        connect_args = {"connect_timeout": 3}
+        connect_args = {"connect_timeout": 5}
 
     return create_engine(
         normalized,

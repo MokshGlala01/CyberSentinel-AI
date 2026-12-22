@@ -82,3 +82,45 @@ def test_cors_preflight_allows_no_store_headers() -> None:
 
     assert response.status_code == 200
     assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+def test_cors_origins_strips_trailing_slash_and_permits_vercel_origin() -> None:
+    """Verify trailing slashes in CORS_ORIGINS are stripped without weakening allowlist."""
+    prod_settings = Settings(
+        DATABASE_URL=None,
+        SUPABASE_URL=None,
+        SUPABASE_SECRET_KEY=None,
+        CORS_ORIGINS="https://cyber-sentinel-ai-phi.vercel.app/, http://localhost:3000/",
+    )
+    assert prod_settings.CORS_ORIGINS == [
+        "https://cyber-sentinel-ai-phi.vercel.app",
+        "http://localhost:3000",
+    ]
+    app = create_app(prod_settings)
+    client = TestClient(app)
+
+    allowed = client.options(
+        "/api/v1/incidents",
+        headers={
+            "Origin": "https://cyber-sentinel-ai-phi.vercel.app",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": (
+                "authorization,cache-control,content-type,pragma,x-organization-id"
+            ),
+        },
+    )
+    assert allowed.status_code == 200
+    assert (
+        allowed.headers.get("access-control-allow-origin")
+        == "https://cyber-sentinel-ai-phi.vercel.app"
+    )
+
+    blocked = client.options(
+        "/api/v1/incidents",
+        headers={
+            "Origin": "https://evil.example.com",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+    assert blocked.status_code == 400
+    assert "access-control-allow-origin" not in blocked.headers

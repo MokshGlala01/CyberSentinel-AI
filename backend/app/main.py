@@ -1,5 +1,6 @@
 """FastAPI application entrypoint for CyberSentinel AI."""
 
+import logging
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Callable
 
@@ -12,6 +13,9 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
+from app.db.session import check_database_health
+
+_startup_logger = logging.getLogger("cybersentinel.startup")
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -63,6 +67,17 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Run startup and shutdown lifecycle hooks."""
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
+    supabase_configured = bool(
+        settings.SUPABASE_URL and settings.effective_supabase_secret_key
+    )
+    _startup_logger.info(
+        "Startup diagnostics: env=%s prefix=%s cors_origins=%s supabase_configured=%s database=%s",
+        settings.ENVIRONMENT,
+        settings.API_V1_PREFIX,
+        settings.CORS_ORIGINS,
+        supabase_configured,
+        check_database_health(),
+    )
     yield
 
 

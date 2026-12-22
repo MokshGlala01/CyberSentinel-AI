@@ -1,9 +1,12 @@
 "use client";
 
-import { FlaskConical, ShieldCheck } from "lucide-react";
+import { AlertTriangle, FlaskConical, RefreshCw, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/auth-context";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 interface DemoModeBannerProps {
   context?: string;
@@ -12,7 +15,18 @@ interface DemoModeBannerProps {
 export function DemoModeBanner({
   context = "Security metrics and telemetry cards below use synthetic demonstration data while Supabase Auth, RBAC, and DB policies operate live when connected.",
 }: DemoModeBannerProps) {
-  const { user, activeRole, memberships, activeOrgId, isDemoMode } = useAuth();
+  const {
+    user,
+    activeRole,
+    memberships,
+    activeOrgId,
+    isDemoMode,
+    backendStatus,
+    backendError,
+    refreshAuth,
+    switchToDemoMode,
+  } = useAuth();
+  const [retrying, setRetrying] = useState(false);
   const activeOrg = memberships.find((m) => m.organization_id === activeOrgId);
 
   if (user && !isDemoMode && activeOrg) {
@@ -27,14 +41,92 @@ export function DemoModeBanner({
             <span className="font-semibold text-emerald-500">Authenticated Session:</span>{" "}
             Organization{" "}
             <span className="font-semibold">{activeOrg.organization_name}</span> · Role{" "}
-            <span className="font-mono uppercase">{activeRole ?? "viewer"}</span>. Sample
-            dashboard charts retain clearly labeled demo telemetry until Phase 4 sensor
-            ingestion.
+            <span className="font-mono uppercase">{activeRole ?? "viewer"}</span>. Live
+            RBAC and organization isolation are enforced by FastAPI &amp; PostgreSQL RLS.
           </p>
         </div>
         <Badge variant="success" className="w-fit font-mono text-[10px] uppercase">
           Supabase Auth · RLS Active
         </Badge>
+      </div>
+    );
+  }
+
+  if (user && !isDemoMode) {
+    const statusLabel =
+      backendStatus === "checking"
+        ? "Verifying..."
+        : backendStatus === "unreachable"
+          ? "API Unreachable / CORS"
+          : backendStatus === "database_unavailable"
+            ? "Database Unreachable"
+            : backendStatus === "no_organization"
+              ? "No Organization"
+              : backendStatus === "unauthorized"
+                ? "JWT Rejected"
+                : backendStatus === "sync_conflict"
+                  ? "User Sync Required"
+                  : "RBAC Unverified";
+
+    return (
+      <div
+        role="status"
+        className="flex flex-col gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+          <div className="space-y-0.5">
+            <p className="text-foreground/90">
+              <span className="font-semibold text-amber-500">
+                Supabase Auth Active — Backend Verification Unavailable:
+              </span>{" "}
+              You are signed in, so live mode is <strong>not</strong> mixing synthetic
+              demo records. Organization permissions remain locked until FastAPI verifies
+              your membership.
+            </p>
+            {backendError && (
+              <p className="text-muted-foreground font-mono text-[11px]">
+                Detail: {backendError}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="warning" className="w-fit font-mono text-[10px] uppercase">
+            {statusLabel}
+          </Badge>
+          {typeof refreshAuth === "function" && (
+            <Button
+              size="xs"
+              variant="outline"
+              disabled={retrying}
+              onClick={async () => {
+                setRetrying(true);
+                await refreshAuth();
+                setRetrying(false);
+              }}
+            >
+              <RefreshCw className={`size-3 ${retrying ? "animate-spin" : ""}`} />
+              Retry
+            </Button>
+          )}
+          {typeof switchToDemoMode === "function" && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={async () => {
+                await switchToDemoMode();
+                toast.info("Switched to isolated Demo Mode", {
+                  description:
+                    "Live session signed out. Synthetic records are stored separately.",
+                });
+              }}
+            >
+              <FlaskConical className="size-3" />
+              Switch to Demo Mode
+            </Button>
+          )}
+        </div>
       </div>
     );
   }

@@ -12,13 +12,16 @@ import {
 import type { Session, User } from "@supabase/supabase-js";
 
 import {
-  fetchBackendCurrentUser,
+  fetchBackendCurrentUserResult,
   type BackendCurrentUser,
+  type BackendUserErrorKind,
   type OrganizationMembership,
   type RoleType,
 } from "@/lib/api";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { DEMO_MODE_COOKIE, isSupabaseConfigured } from "@/lib/supabase/config";
+
+export type BackendAuthStatus = "idle" | "checking" | "connected" | BackendUserErrorKind;
 
 interface AuthContextValue {
   loading: boolean;
@@ -28,6 +31,8 @@ interface AuthContextValue {
   user: User | null;
   accessToken: string | null;
   backendProfile: BackendCurrentUser | null;
+  backendStatus: BackendAuthStatus;
+  backendError: string | null;
   memberships: OrganizationMembership[];
   activeOrgId: string | null;
   activeRole: RoleType | null;
@@ -35,6 +40,7 @@ interface AuthContextValue {
   displayEmail: string;
   enterDemoMode: () => void;
   exitDemoMode: () => void;
+  switchToDemoMode: () => Promise<void>;
   signOut: () => Promise<void>;
   switchOrganization: (orgId: string) => void;
   refreshAuth: () => Promise<void>;
@@ -64,21 +70,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [demoCookieActive, setDemoCookieActive] = useState(false);
   const [backendProfile, setBackendProfile] = useState<BackendCurrentUser | null>(null);
+  const [backendStatus, setBackendStatus] = useState<BackendAuthStatus>("idle");
+  const [backendError, setBackendError] = useState<string | null>(null);
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
 
   const loadBackendContext = useCallback(
     async (nextSession: Session | null, preferredOrgId?: string | null) => {
       if (!nextSession?.access_token) {
         setBackendProfile(null);
+        setBackendStatus("idle");
+        setBackendError(null);
         return;
       }
-      const profile = await fetchBackendCurrentUser(
+      setBackendStatus("checking");
+      setBackendError(null);
+      const result = await fetchBackendCurrentUserResult(
         nextSession.access_token,
         preferredOrgId
       );
-      setBackendProfile(profile);
-      if (profile?.active_organization_id && !preferredOrgId) {
-        setSelectedOrgId(profile.active_organization_id);
+      if (result.ok && result.data) {
+        setBackendProfile(result.data);
+        setBackendStatus("connected");
+        setBackendError(null);
+        if (result.data.active_organization_id && !preferredOrgId) {
+          setSelectedOrgId(result.data.active_organization_id);
+        }
+      } else {
+        setBackendProfile(null);
+        setBackendStatus(result.errorKind ?? "error");
+        setBackendError(result.error ?? "Unable to verify backend permissions.");
       }
     },
     []
@@ -167,6 +187,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDemoCookieActive(false);
     setSession(null);
     setBackendProfile(null);
+    setBackendStatus("idle");
+    setBackendError(null);
+    setSelectedOrgId(null);
+  }, []);
+
+  const switchToDemoMode = useCallback(async () => {
+    const supabase = createSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    writeDemoCookie(true);
+    setDemoCookieActive(true);
+    setSession(null);
+    setBackendProfile(null);
+    setBackendStatus("idle");
+    setBackendError(null);
     setSelectedOrgId(null);
   }, []);
 
@@ -217,6 +253,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     accessToken: session?.access_token ?? null,
     backendProfile,
+    backendStatus,
+    backendError,
     memberships,
     activeOrgId,
     activeRole,
@@ -224,6 +262,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     displayEmail,
     enterDemoMode,
     exitDemoMode,
+    switchToDemoMode,
     signOut,
     switchOrganization,
     refreshAuth,

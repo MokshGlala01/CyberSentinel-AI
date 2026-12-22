@@ -83,15 +83,34 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
     null
   );
   const [unreadCount, setUnreadCount] = useState(DEMO_NOTIFICATIONS.length);
-  const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">(
-    "checking"
-  );
+  const [apiStatus, setApiStatus] = useState<
+    "checking" | "online" | "degraded" | "offline"
+  >("checking");
+  const [apiTitle, setApiTitle] = useState("Checking backend health endpoint...");
 
   useEffect(() => {
     let active = true;
     void probeBackendHealth().then((result) => {
       if (!active) return;
-      setApiStatus(result.ok ? "online" : "offline");
+      if (!result.ok) {
+        setApiStatus("offline");
+        setApiTitle(
+          `Unreachable: ${result.endpointUrl} (${result.error ?? "Network/CORS error"})`
+        );
+      } else if (
+        result.data?.status === "degraded" ||
+        result.data?.checks.database === "unreachable"
+      ) {
+        setApiStatus("degraded");
+        setApiTitle(
+          `API reachable at ${result.endpointUrl}, database status: ${result.data?.checks.database ?? "degraded"}`
+        );
+      } else {
+        setApiStatus("online");
+        setApiTitle(
+          `Connected: ${result.endpointUrl} (DB: ${result.data?.checks.database ?? "ok"}, ${result.latencyMs}ms)`
+        );
+      }
     });
     return () => {
       active = false;
@@ -194,12 +213,15 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
         {/* Live FastAPI Health Pill */}
         <Link href="/dashboard/integrations" className="hidden lg:inline-flex">
           <Badge
+            title={apiTitle}
             variant={
               apiStatus === "online"
                 ? "success"
-                : apiStatus === "checking"
-                  ? "secondary"
-                  : "outline"
+                : apiStatus === "degraded"
+                  ? "warning"
+                  : apiStatus === "checking"
+                    ? "secondary"
+                    : "outline"
             }
             className="gap-1 font-mono text-[10px]"
           >
@@ -207,9 +229,11 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
             API:{" "}
             {apiStatus === "online"
               ? "Connected"
-              : apiStatus === "checking"
-                ? "..."
-                : "Standby"}
+              : apiStatus === "degraded"
+                ? "Degraded"
+                : apiStatus === "checking"
+                  ? "..."
+                  : "Standby"}
           </Badge>
         </Link>
 
