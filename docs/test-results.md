@@ -33,16 +33,22 @@
 
 ---
 
-## 3. Frontend Checks & Audits (`frontend/`)
+## 3. Frontend Unit/Component Tests, Checks & Audits (`frontend/`)
 
+- **Vitest (`npm test` / `vitest run`):** **`6 passed (6)`** test files, **`21 passed (21)`** tests (`9.13s`, `0` failed, `0` skipped; `tests/e2e/**` excluded from Vitest so Playwright stays separate).
+  - `tests/basic.test.ts` — 2 passed
+  - `tests/auth-forms.test.tsx` — 6 passed *(login/register validation, mocked Supabase Auth sign-in/sign-up/errors, Demo Mode transition)*
+  - `tests/dashboard-and-events.test.tsx` — 3 passed *(dashboard KPI calculations, RFC 5737 check, Demo Mode overview rendering, event search/empty-state filter)*
+  - `tests/alerts-and-incidents.test.tsx` — 3 passed *(all 5 `SeverityBadge` tiers, incident search filtering, manual incident creation & title validation)*
+  - `tests/forensics-and-sha256.test.tsx` — 3 passed *(SHA-256 hex format validation, tamper mismatch detection, seeded evidence digests, disclaimer & filtering)*
+  - `tests/ml-api-and-rbac.test.tsx` — 4 passed *(Random Forest / Isolation Forest & `Not Evaluated` rendering, HTTP `503`/`401`/`403`/network error handling, Viewer vs Administrator RBAC UI restrictions)*
+  - *(Notes: jsdom emits benign Recharts `width(0)/height(0)` and `HTMLCanvasElement.getContext()` notices, plus Vite's CJS configLoader advisory for `vitest.config.ts`. No tests were skipped and `passWithNoTests` is not used.)*
 - **Prettier (`npm run format:check`):** Passed (`All matched files use Prettier code style!`).
 - **ESLint (`npm run lint`):** Passed (`exit 0`, `0` errors).
-- **TypeScript (`npm run typecheck`):** Passed (`tsc --noEmit`, `exit 0`).
+- **TypeScript (`npx tsc --noEmit`):** Passed (`exit 0`, `0` errors; caught & fixed an extra argument in `buildDemoDashboardFallback()` in `tests/dashboard-and-events.test.tsx`).
 - **Production Build (`npm run build`):** Passed (`34/34` static/partial-prerender/dynamic routes generated cleanly).
 - **Dependency Audit (`npm audit --audit-level=moderate`):** `found 0 vulnerabilities`.
 - **Live HTTP Header Probe:** Verified `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, and `Cross-Origin-Opener-Policy: same-origin` on both `http://127.0.0.1:8000/api/v1/health` and `http://localhost:3000/`.
-
-*(Note: After adding `aria-label` to `dashboard-header.tsx`, Prettier/ESLint/TypeScript/build are re-run prior to commit.)*
 
 ---
 
