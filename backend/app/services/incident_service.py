@@ -266,11 +266,31 @@ def create_incident_case(
             detail=f"Incident case number '{case_number}' already exists.",
         )
 
+    clean_tags = [
+        tag.strip()[:40] for tag in (payload.tags or []) if isinstance(tag, str) and tag.strip()
+    ][:20]
+    category = payload.category.strip() if payload.category and payload.category.strip() else None
+    affected_asset = (
+        payload.affected_asset.strip()
+        if payload.affected_asset and payload.affected_asset.strip()
+        else None
+    )
+    detection_source = (
+        payload.detection_source.strip()
+        if payload.detection_source and payload.detection_source.strip()
+        else None
+    )
+    initial_note = (
+        payload.investigation_notes.strip()
+        if payload.investigation_notes and payload.investigation_notes.strip()
+        else None
+    )
+
     incident = Incident(
         organization_id=organization_id,
         case_number=case_number,
         title=payload.title.strip(),
-        summary=payload.summary,
+        summary=payload.summary.strip() if payload.summary and payload.summary.strip() else None,
         severity=payload.severity,
         status="new",
         assigned_to=payload.assigned_to,
@@ -282,19 +302,51 @@ def create_incident_case(
     db.add(incident)
     db.flush()
 
+    created_meta: Dict[str, Any] = {
+        "case_number": incident.case_number,
+        "severity": incident.severity,
+    }
+    if category:
+        created_meta["category"] = category
+    if affected_asset:
+        created_meta["affected_asset"] = affected_asset
+    if detection_source:
+        created_meta["detection_source"] = detection_source
+    if clean_tags:
+        created_meta["tags"] = clean_tags
+
+    details_parts = [
+        f"Incident {incident.case_number} created manually in 'new' stage "
+        f"(severity: {incident.severity})."
+    ]
+    if category:
+        details_parts.append(f"Category: {category}.")
+    if affected_asset:
+        details_parts.append(f"Affected asset: {affected_asset}.")
+    if detection_source:
+        details_parts.append(f"Source: {detection_source}.")
+
     db.add(
         IncidentTimeline(
             organization_id=organization_id,
             incident_id=incident.id,
             actor_id=actor_id,
             event_type="INCIDENT_CREATED",
-            description=(
-                f"Incident {incident.case_number} created manually in 'new' stage "
-                f"(severity: {incident.severity})."
-            ),
-            metadata_json={"case_number": incident.case_number, "severity": incident.severity},
+            description=" ".join(details_parts),
+            metadata_json=created_meta,
         )
     )
+
+    if initial_note:
+        db.add(
+            InvestigationNote(
+                organization_id=organization_id,
+                incident_id=incident.id,
+                author_id=actor_id,
+                content=initial_note,
+                is_pinned=True,
+            )
+        )
 
     linked = _link_alerts_internal(
         db,
@@ -319,9 +371,9 @@ def create_incident_case(
         resource_id=incident.id,
         ip_address=ip_address,
         metadata={
-            "case_number": incident.case_number,
-            "severity": incident.severity,
+            **created_meta,
             "linked_alerts": len(linked),
+            "has_initial_note": bool(initial_note),
         },
     )
 

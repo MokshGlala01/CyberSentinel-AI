@@ -62,3 +62,23 @@ def test_health_cors_headers() -> None:
 
     assert response.status_code == 200
     assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+def test_cors_preflight_allows_no_store_headers() -> None:
+    """Verify CORS preflight allows Cache-Control and Pragma sent by cache: no-store fetches."""
+    app = create_app(_stateless_settings())
+    app.dependency_overrides[get_settings] = _stateless_settings
+    client = TestClient(app)
+    response = client.options(
+        "/api/v1/auth/me",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": (
+                "authorization,cache-control,content-type,pragma,x-organization-id"
+            ),
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "http://localhost:3000"

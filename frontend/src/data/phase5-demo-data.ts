@@ -428,12 +428,109 @@ export const PHASE5_DEMO_INCIDENTS: IncidentRecord[] = [
   },
 ];
 
+export const DEMO_INCIDENTS_STORAGE_KEY = "cybersentinel_demo_incidents_v1";
+
+export interface StoredDemoIncidentMeta {
+  category?: string;
+  affected_asset?: string;
+  detection_source?: string;
+  investigation_notes?: string;
+  tags?: string[];
+}
+
+export interface StoredDemoIncidentEntry {
+  record: IncidentRecord;
+  meta: StoredDemoIncidentMeta;
+}
+
+export function loadStoredDemoIncidents(): StoredDemoIncidentEntry[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(DEMO_INCIDENTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is StoredDemoIncidentEntry =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        "record" in item &&
+        Boolean((item as StoredDemoIncidentEntry).record?.is_synthetic)
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function loadCombinedDemoIncidents(): IncidentRecord[] {
+  const custom = loadStoredDemoIncidents().map((item) => item.record);
+  const customIds = new Set(custom.map((item) => item.id));
+  return [...custom, ...PHASE5_DEMO_INCIDENTS.filter((item) => !customIds.has(item.id))];
+}
+
+export function saveStoredDemoIncident(
+  record: IncidentRecord,
+  meta: StoredDemoIncidentMeta
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = loadStoredDemoIncidents().filter(
+      (item) => item.record.id !== record.id
+    );
+    const updated: StoredDemoIncidentEntry[] = [
+      { record: { ...record, is_synthetic: true }, meta },
+      ...existing,
+    ].slice(0, 50);
+    window.localStorage.setItem(DEMO_INCIDENTS_STORAGE_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore storage quota errors in restricted browsing contexts.
+  }
+}
+
 export function buildDemoIncidentDetail(incidentId: string): IncidentDetailRecord | null {
+  const storedEntry = loadStoredDemoIncidents().find(
+    (item) => item.record.id === incidentId
+  );
   const base =
-    PHASE5_DEMO_INCIDENTS.find((i) => i.id === incidentId) ?? PHASE5_DEMO_INCIDENTS[0];
+    storedEntry?.record ??
+    PHASE5_DEMO_INCIDENTS.find((i) => i.id === incidentId) ??
+    PHASE5_DEMO_INCIDENTS[0];
   if (!base) return null;
 
+  const meta = storedEntry?.meta;
   const linkedAlerts = PHASE5_DEMO_ALERTS.filter((a) => a.id === base.source_alert_id);
+  const initialMetadata: Record<string, unknown> = { synthetic: true };
+  if (meta?.category) initialMetadata.category = meta.category;
+  if (meta?.affected_asset) initialMetadata.affected_asset = meta.affected_asset;
+  if (meta?.detection_source) initialMetadata.detection_source = meta.detection_source;
+  if (meta?.tags && meta.tags.length > 0) initialMetadata.tags = meta.tags;
+
+  const notes = meta?.investigation_notes
+    ? [
+        {
+          id: "note-initial",
+          incident_id: base.id,
+          author_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+          author_name: base.assigned_to_name ?? "SOC Analyst (Demo)",
+          content: meta.investigation_notes,
+          is_pinned: true,
+          created_at: base.created_at,
+          updated_at: base.created_at,
+        },
+      ]
+    : [
+        {
+          id: "note-1",
+          incident_id: base.id,
+          author_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+          author_name: "SOC Analyst (Demo)",
+          content:
+            "Verified RFC 5737 synthetic telemetry source (192.0.2.10). Ready for simulated defensive playbook execution.",
+          is_pinned: true,
+          created_at: base.updated_at,
+          updated_at: base.updated_at,
+        },
+      ];
 
   return {
     ...base,
@@ -453,17 +550,20 @@ export function buildDemoIncidentDetail(incidentId: string): IncidentDetailRecor
       base.status === "resolved" || base.status === "closed"
         ? "Maintain 5-minute correlation window and simulated containment verification."
         : null,
-    evidence_refs: [
-      {
-        id: "evd-demo-1",
-        title: "sample_events.json (RFC 5737 Synthetic Slice)",
-        artifact_type: "log_bundle",
-        reference: "security-lab/sample-logs/sample_events.json",
-        sha256_hash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        notes: "Demonstration log bundle hash (non-production synthetic events).",
-        attached_at: base.created_at,
-      },
-    ],
+    evidence_refs: storedEntry
+      ? []
+      : [
+          {
+            id: "evd-demo-1",
+            title: "sample_events.json (RFC 5737 Synthetic Slice)",
+            artifact_type: "log_bundle",
+            reference: "security-lab/sample-logs/sample_events.json",
+            sha256_hash:
+              "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            notes: "Demonstration log bundle hash (non-production synthetic events).",
+            attached_at: base.created_at,
+          },
+        ],
     allowed_transitions: [
       "new",
       "triaged",
@@ -478,68 +578,66 @@ export function buildDemoIncidentDetail(incidentId: string): IncidentDetailRecor
         id: "tl-1",
         incident_id: base.id,
         actor_id: null,
-        actor_name: "System / Correlation",
-        event_type: "INCIDENT_AUTO_CREATED",
-        description: `Case ${base.case_number} initialized in synthetic demonstration mode.`,
-        metadata: { synthetic: true },
+        actor_name: storedEntry ? "Manual Creation (Demo)" : "System / Correlation",
+        event_type: storedEntry ? "INCIDENT_CREATED" : "INCIDENT_AUTO_CREATED",
+        description: `Case ${base.case_number} initialized in synthetic demonstration mode${meta?.category ? ` (Category: ${meta.category})` : ""}${meta?.affected_asset ? ` · Asset: ${meta.affected_asset}` : ""}.`,
+        metadata: initialMetadata,
         occurred_at: base.created_at,
       },
-      {
-        id: "tl-2",
-        incident_id: base.id,
-        actor_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
-        actor_name: "SOC Analyst (Demo)",
-        event_type: "STATUS_TRANSITION",
-        description: `Lifecycle stage transitioned to '${base.status}'.`,
-        metadata: { to_status: base.status },
-        occurred_at: base.updated_at,
-      },
+      ...(storedEntry
+        ? []
+        : [
+            {
+              id: "tl-2",
+              incident_id: base.id,
+              actor_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+              actor_name: "SOC Analyst (Demo)",
+              event_type: "STATUS_TRANSITION",
+              description: `Lifecycle stage transitioned to '${base.status}'.`,
+              metadata: { to_status: base.status },
+              occurred_at: base.updated_at,
+            },
+          ]),
     ],
-    notes: [
-      {
-        id: "note-1",
-        incident_id: base.id,
-        author_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
-        author_name: "SOC Analyst (Demo)",
-        content:
-          "Verified RFC 5737 synthetic telemetry source (192.0.2.10). Ready for simulated defensive playbook execution.",
-        is_pinned: true,
-        created_at: base.updated_at,
-        updated_at: base.updated_at,
-      },
-    ],
-    playbook_executions: [
-      {
-        id: "exec-demo-1",
-        incident_id: base.id,
-        playbook_key: "suspicious_authentication",
-        action_name: "Suspicious Authentication & Credential Brute-Force Response",
-        target: "192.0.2.10",
-        execution_mode: "simulated",
-        status: "simulated_completed",
-        requires_human_approval: true,
-        approved_by: null,
-        approved_by_name: null,
-        approved_at: null,
-        executed_by: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
-        executed_by_name: "SOC Analyst (Demo)",
-        result_summary:
-          "[SIMULATED] Executed 3 defensive steps against RFC 5737 synthetic target '192.0.2.10'.",
-        safety_notice:
-          "SIMULATED CONTAINMENT ONLY — Default non-destructive simulation completed. No host deletion, account lockout, or automated firewall blocking was executed.",
-        created_at: base.updated_at,
-      },
-    ],
+    notes,
+    playbook_executions: storedEntry
+      ? []
+      : [
+          {
+            id: "exec-demo-1",
+            incident_id: base.id,
+            playbook_key: "suspicious_authentication",
+            action_name: "Suspicious Authentication & Credential Brute-Force Response",
+            target: "192.0.2.10",
+            execution_mode: "simulated",
+            status: "simulated_completed",
+            requires_human_approval: true,
+            approved_by: null,
+            approved_by_name: null,
+            approved_at: null,
+            executed_by: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+            executed_by_name: "SOC Analyst (Demo)",
+            result_summary:
+              "[SIMULATED] Executed 3 defensive steps against RFC 5737 synthetic target '192.0.2.10'.",
+            safety_notice:
+              "SIMULATED CONTAINMENT ONLY — Default non-destructive simulation completed. No host deletion, account lockout, or automated firewall blocking was executed.",
+            created_at: base.updated_at,
+          },
+        ],
     audit_history: [
       {
         id: "aud-1",
         organization_id: base.organization_id,
         actor_id: null,
-        action: "INCIDENT_AUTO_CREATED",
+        action: storedEntry ? "INCIDENT_CREATED" : "INCIDENT_AUTO_CREATED",
         resource_type: "incident",
         resource_id: base.id,
         outcome: "allowed",
-        metadata: { case_number: base.case_number, simulated: true },
+        metadata: {
+          case_number: base.case_number,
+          simulated: true,
+          ...(meta?.tags?.length ? { tags: meta.tags } : {}),
+        },
         created_at: base.created_at,
       },
     ],

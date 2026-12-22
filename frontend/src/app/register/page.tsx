@@ -83,8 +83,21 @@ export default function RegisterPage() {
       return;
     }
 
+    if (
+      data.user &&
+      Array.isArray(data.user.identities) &&
+      data.user.identities.length === 0
+    ) {
+      toast.info("Account may already exist", {
+        description:
+          "If this email is already registered, Supabase does not send a new verification email. Try signing in or using Forgot Password.",
+      });
+      router.push("/login");
+      return;
+    }
+
     toast.success("Registration submitted", {
-      description: "Check your email to verify your account.",
+      description: "Check your inbox and spam folder to verify your account.",
     });
     router.push(`/auth/verify-email?email=${encodeURIComponent(values.email.trim())}`);
   };

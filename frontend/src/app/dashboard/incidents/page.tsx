@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   FlaskConical,
+  Lock,
   Plus,
+  RefreshCw,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -52,16 +56,19 @@ import {
 } from "@/components/ui/table";
 import {
   LIFECYCLE_STAGES,
+  loadCombinedDemoIncidents,
   PHASE5_DEMO_ALERTS,
-  PHASE5_DEMO_INCIDENTS,
+  saveStoredDemoIncident,
 } from "@/data/phase5-demo-data";
 import {
   createIncidentApi,
   fetchAlertsApi,
+  fetchAssetsApi,
   fetchIncidentMetricsApi,
   fetchIncidentsApi,
   fetchOrganizationMembers,
   type AlertRecord,
+  type AssetRecord,
   type IncidentMetricsRecord,
   type IncidentRecord,
   type OrganizationMemberRecord,
@@ -80,29 +87,76 @@ const STATUS_BADGE_VARIANT: Record<
   open: "destructive",
 };
 
-export default function IncidentsPage() {
+const INCIDENT_CATEGORIES = [
+  "Unauthorized Access",
+  "Malware / Ransomware",
+  "Data Exfiltration",
+  "Phishing",
+  "File Integrity",
+  "Network Anomaly",
+  "Vulnerability / Misconfiguration",
+  "Policy Violation",
+  "Other",
+];
+
+const DETECTION_SOURCES = [
+  "Manual Report",
+  "Wazuh SIEM",
+  "Snort IDS",
+  "Windows Event",
+  "Linux Auth",
+  "ML Anomaly Engine",
+  "Nmap / OWASP ZAP",
+  "Threat Intelligence",
+  "SOC Correlation Engine",
+];
+
+const DEMO_ASSET_OPTIONS = [
+  "test-ubuntu (192.0.2.10)",
+  "prod-auth-01 (198.51.100.14)",
+  "db-replica-03 (198.51.100.28)",
+  "edge-fw-02 (203.0.113.2)",
+];
+
+function IncidentsPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { accessToken, activeOrgId, activeRole, isDemoMode } = useAuth();
 
-  const [incidents, setIncidents] = useState<IncidentRecord[]>(PHASE5_DEMO_INCIDENTS);
-  const [alerts, setAlerts] = useState<AlertRecord[]>(PHASE5_DEMO_ALERTS);
+  const isLiveAuthenticated = !isDemoMode && Boolean(accessToken);
+
+  const [incidents, setIncidents] = useState<IncidentRecord[]>(() =>
+    isLiveAuthenticated ? [] : loadCombinedDemoIncidents()
+  );
+  const [alerts, setAlerts] = useState<AlertRecord[]>(() =>
+    isLiveAuthenticated ? [] : PHASE5_DEMO_ALERTS
+  );
+  const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [members, setMembers] = useState<OrganizationMemberRecord[]>([]);
   const [metrics, setMetrics] = useState<IncidentMetricsRecord | null>(null);
   const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [lastCreated, setLastCreated] = useState<IncidentRecord | null>(null);
 
   const [query, setQuery] = useState("");
   const [severityFilter, setSeverityFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  // Manual Incident Creation modal
+  // Manual Incident Creation modal state
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newSummary, setNewSummary] = useState("");
   const [newSeverity, setNewSeverity] = useState<"low" | "medium" | "high" | "critical">(
     "high"
   );
+  const [newCategory, setNewCategory] = useState(INCIDENT_CATEGORIES[0]);
+  const [newAsset, setNewAsset] = useState("");
+  const [newDetectionSource, setNewDetectionSource] = useState(DETECTION_SOURCES[0]);
+  const [newNotes, setNewNotes] = useState("");
+  const [newTags, setNewTags] = useState("");
   const [newAssignee, setNewAssignee] = useState("");
   const [selectedAlertIds, setSelectedAlertIds] = useState<string[]>([]);
+  const [formError, setFormError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
   const canWrite =
@@ -110,12 +164,28 @@ export default function IncidentsPage() {
     (Boolean(accessToken) &&
       (activeRole === "administrator" || activeRole === "soc_analyst"));
 
+  const readOnlyReason = useMemo(() => {
+    if (canWrite) return null;
+    if (isLiveAuthenticated && !activeRole) {
+      return "Backend API is unreachable (API: Standby), so live organization permissions could not be verified. Configure NEXT_PUBLIC_API_URL to your deployed HTTPS backend (or enter Demo Mode to test synthetic incidents).";
+    }
+    if (activeRole === "viewer") {
+      return "Read-only Viewer role: creating incidents requires SOC Analyst or Administrator permissions.";
+    }
+    return "Authentication is required to create live incidents. Sign in as an authorized SOC Analyst/Administrator or continue in Demo Mode.";
+  }, [activeRole, canWrite, isLiveAuthenticated]);
+
   const loadIncidents = useCallback(async () => {
-    if (isDemoMode || !accessToken) {
+    if (!isLiveAuthenticated || !accessToken) {
+      setIncidents(loadCombinedDemoIncidents());
+      setAlerts(PHASE5_DEMO_ALERTS);
+      setApiError(null);
       return;
     }
+
     setLoading(true);
-    const [incRes, metricsRes, alertsRes, membersRes] = await Promise.all([
+    setApiError(null);
+    const [incRes, metricsRes, alertsRes, membersRes, assetsRes] = await Promise.all([
       fetchIncidentsApi(
         accessToken,
         {
@@ -128,14 +198,38 @@ export default function IncidentsPage() {
       fetchIncidentMetricsApi(accessToken, activeOrgId),
       fetchAlertsApi(accessToken, {}, activeOrgId),
       fetchOrganizationMembers(accessToken, activeOrgId),
+      fetchAssetsApi(accessToken, activeOrgId),
     ]);
 
-    if (incRes.ok && incRes.data) setIncidents(incRes.data);
-    if (metricsRes.ok && metricsRes.data) setMetrics(metricsRes.data);
+    if (!incRes.ok) {
+      setIncidents([]);
+      setMetrics(null);
+      setApiError(
+        incRes.error ??
+          "Unable to connect to the CyberSentinel backend API. Live incidents cannot be loaded."
+      );
+    } else if (incRes.data) {
+      setIncidents(incRes.data);
+    }
+
+    if (metricsRes.ok && metricsRes.data) {
+      setMetrics(metricsRes.data);
+    } else if (!incRes.ok) {
+      setMetrics(null);
+    }
+
     if (alertsRes.ok && alertsRes.data) setAlerts(alertsRes.data);
     if (membersRes.ok && membersRes.data) setMembers(membersRes.data);
+    if (assetsRes.ok && assetsRes.data) setAssets(assetsRes.data);
     setLoading(false);
-  }, [accessToken, activeOrgId, isDemoMode, query, severityFilter, statusFilter]);
+  }, [
+    accessToken,
+    activeOrgId,
+    isLiveAuthenticated,
+    query,
+    severityFilter,
+    statusFilter,
+  ]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -144,8 +238,43 @@ export default function IncidentsPage() {
     return () => cancelAnimationFrame(id);
   }, [loadIncidents]);
 
+  // Support "Create Incident from Alert" pre-fill via query params from /dashboard/alerts
+  useEffect(() => {
+    const shouldOpen = searchParams.get("create") === "1";
+    if (!shouldOpen || !canWrite) return;
+
+    const alertId = searchParams.get("alertId");
+    const prefillTitle = searchParams.get("title");
+    const prefillSev = searchParams.get("severity");
+    const prefillSource = searchParams.get("source");
+
+    const id = requestAnimationFrame(() => {
+      if (prefillTitle) setNewTitle(prefillTitle.slice(0, 255));
+      if (
+        prefillSev === "low" ||
+        prefillSev === "medium" ||
+        prefillSev === "high" ||
+        prefillSev === "critical"
+      ) {
+        setNewSeverity(prefillSev);
+      }
+      if (prefillSource) {
+        const lower = prefillSource.toLowerCase();
+        if (lower.includes("wazuh")) setNewDetectionSource("Wazuh SIEM");
+        else if (lower.includes("snort")) setNewDetectionSource("Snort IDS");
+        else if (lower.includes("windows")) setNewDetectionSource("Windows Event");
+        else if (lower.includes("linux")) setNewDetectionSource("Linux Auth");
+        else if (lower.includes("ml")) setNewDetectionSource("ML Anomaly Engine");
+      }
+      if (alertId) setSelectedAlertIds([alertId]);
+      setFormError(null);
+      setCreateOpen(true);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [canWrite, searchParams]);
+
   const displayedIncidents = useMemo(() => {
-    if (!isDemoMode && accessToken) return incidents;
+    if (isLiveAuthenticated) return incidents;
     return incidents.filter((inc) => {
       if (severityFilter !== "all" && inc.severity !== severityFilter) return false;
       if (statusFilter !== "all" && inc.status !== statusFilter) return false;
@@ -161,7 +290,7 @@ export default function IncidentsPage() {
       }
       return true;
     });
-  }, [accessToken, incidents, isDemoMode, query, severityFilter, statusFilter]);
+  }, [incidents, isLiveAuthenticated, query, severityFilter, statusFilter]);
 
   const chartStatusData = useMemo(() => {
     return LIFECYCLE_STAGES.map((stage) => {
@@ -206,13 +335,14 @@ export default function IncidentsPage() {
       ["resolved", "closed"].includes(i.status)
     ).length;
     return {
-      total: incidents.length,
+      total: metrics?.total ?? incidents.length,
       active,
       containment,
       resolved,
-      simulatedContainments: metrics?.simulated_containments_count ?? 1,
+      simulatedContainments:
+        metrics?.simulated_containments_count ?? (isLiveAuthenticated ? 0 : 1),
     };
-  }, [incidents, metrics]);
+  }, [incidents, isLiveAuthenticated, metrics]);
 
   const toggleAlertSelection = (id: string) => {
     setSelectedAlertIds((prev) =>
@@ -220,19 +350,56 @@ export default function IncidentsPage() {
     );
   };
 
+  const resetForm = () => {
+    setNewTitle("");
+    setNewSummary("");
+    setNewSeverity("high");
+    setNewCategory(INCIDENT_CATEGORIES[0]);
+    setNewAsset("");
+    setNewDetectionSource(DETECTION_SOURCES[0]);
+    setNewNotes("");
+    setNewTags("");
+    setNewAssignee("");
+    setSelectedAlertIds([]);
+    setFormError(null);
+  };
+
   const handleCreateIncident = async () => {
-    if (newTitle.trim().length < 3) {
-      toast.error("Please enter an incident title (min 3 characters).");
+    setFormError(null);
+    if (!canWrite) {
+      const msg = readOnlyReason ?? "You do not have permission to create incidents.";
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
+
+    if (newTitle.trim().length < 3) {
+      const msg = "Please enter an incident title (minimum 3 characters).";
+      setFormError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    const parsedTags = newTags
+      .split(",")
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0)
+      .slice(0, 20);
+
     setCreating(true);
 
     if (isDemoMode || !accessToken) {
+      const maxExisting = incidents.reduce((max, inc) => {
+        const match = inc.case_number.match(/(\d+)$/);
+        return match ? Math.max(max, Number(match[1])) : max;
+      }, 42);
+      const caseNum = `INC-${new Date().getUTCFullYear()}-${String(maxExisting + 1).padStart(4, "0")}`;
+      const nowIso = new Date().toISOString();
       const createdId = `demo-inc-${Date.now()}`;
       const newRec: IncidentRecord = {
         id: createdId,
         organization_id: "11111111-1111-4111-8111-111111111111",
-        case_number: `INC-2026-${String(incidents.length + 43).padStart(4, "0")}`,
+        case_number: caseNum,
         title: newTitle.trim(),
         summary: newSummary.trim() || null,
         severity: newSeverity,
@@ -246,16 +413,27 @@ export default function IncidentsPage() {
         is_synthetic: true,
         resolved_at: null,
         closed_at: null,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        created_at: nowIso,
+        updated_at: nowIso,
       };
+      saveStoredDemoIncident(newRec, {
+        category: newCategory,
+        affected_asset: newAsset.trim() || undefined,
+        detection_source: newDetectionSource,
+        investigation_notes: newNotes.trim() || undefined,
+        tags: parsedTags,
+      });
       setIncidents((prev) => [newRec, ...prev]);
+      setLastCreated(newRec);
       setCreating(false);
       setCreateOpen(false);
-      setNewTitle("");
-      setNewSummary("");
-      setSelectedAlertIds([]);
-      toast.success(`Created incident ${newRec.case_number} (Demo Mode)`);
+      resetForm();
+      toast.success(`Created incident ${newRec.case_number} (Demo Mode)`, {
+        action: {
+          label: "Open Case",
+          onClick: () => router.push(`/dashboard/incidents/${newRec.id}`),
+        },
+      });
       return;
     }
 
@@ -265,22 +443,38 @@ export default function IncidentsPage() {
         title: newTitle.trim(),
         summary: newSummary.trim() || undefined,
         severity: newSeverity,
+        category: newCategory,
+        affected_asset: newAsset.trim() || undefined,
+        detection_source: newDetectionSource,
+        investigation_notes: newNotes.trim() || undefined,
+        tags: parsedTags,
         assigned_to: newAssignee || undefined,
         alert_ids: selectedAlertIds,
       },
       activeOrgId
     );
     setCreating(false);
+
     if (!res.ok || !res.data) {
-      toast.error(res.error ?? "Failed to create incident");
+      const errMsg =
+        res.error ??
+        "Backend API unavailable — incident was NOT saved. Verify API connectivity and try again.";
+      setFormError(errMsg);
+      toast.error(errMsg);
       return;
     }
-    toast.success(`Created incident ${res.data.case_number}`);
+
+    const createdCase = res.data;
+    setLastCreated(createdCase);
+    toast.success(`Created incident ${createdCase.case_number}`, {
+      action: {
+        label: "Open Case",
+        onClick: () => router.push(`/dashboard/incidents/${createdCase.id}`),
+      },
+    });
     setCreateOpen(false);
-    setNewTitle("");
-    setNewSummary("");
-    setSelectedAlertIds([]);
-    router.push(`/dashboard/incidents/${res.data.id}`);
+    resetForm();
+    await loadIncidents();
   };
 
   return (
@@ -294,21 +488,89 @@ export default function IncidentsPage() {
           </p>
         </div>
 
-        {canWrite && (
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="size-3.5" />
-            Create Incident Case
-          </Button>
-        )}
+        <Button
+          size="sm"
+          disabled={!canWrite}
+          onClick={() => {
+            setFormError(null);
+            setCreateOpen(true);
+          }}
+          title={readOnlyReason ?? "Create a new incident case"}
+          className={
+            canWrite
+              ? "bg-[#00D9FF] font-semibold text-[#070B14] hover:bg-[#00D9FF]/90 sm:w-auto"
+              : "sm:w-auto"
+          }
+        >
+          {canWrite ? <Plus className="size-4" /> : <Lock className="size-3.5" />}
+          Create Incident
+        </Button>
       </div>
 
-      {(isDemoMode || !accessToken) && (
+      {readOnlyReason && (
+        <div
+          role="status"
+          className="flex flex-wrap items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-400"
+        >
+          <Lock className="mt-0.5 size-4 shrink-0" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-medium">Incident creation is currently unavailable.</p>
+            <p className="text-amber-300/90">{readOnlyReason}</p>
+          </div>
+        </div>
+      )}
+
+      {apiError && isLiveAuthenticated && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>
+              <strong>Backend Connection Error:</strong> {apiError}
+            </span>
+          </div>
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => void loadIncidents()}
+            className="border-red-500/40 text-red-300 hover:bg-red-500/10"
+          >
+            <RefreshCw className="size-3" />
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {lastCreated && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-400">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="size-4 shrink-0" />
+            <span>
+              Incident <strong className="font-mono">{lastCreated.case_number}</strong>{" "}
+              created in <strong>New</strong> stage
+              {lastCreated.is_synthetic
+                ? " (Demo Mode — isolated synthetic record)."
+                : "."}
+            </span>
+          </div>
+          <Button asChild size="xs" variant="outline">
+            <Link href={`/dashboard/incidents/${lastCreated.id}`}>
+              Open Case
+              <ArrowRight className="size-3" />
+            </Link>
+          </Button>
+        </div>
+      )}
+
+      {isDemoMode && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-500">
           <FlaskConical className="size-4 shrink-0" />
           <span>
-            <strong>Demo Mode Active:</strong> Showing synthetic incident response cases
-            and simulated containment metrics. Containment actions remain simulated by
-            default.
+            <strong>Demo Mode Active:</strong> Showing isolated synthetic incident cases
+            stored separately in browser Demo storage. Containment actions remain
+            simulated by default.
           </span>
         </div>
       )}
@@ -355,7 +617,7 @@ export default function IncidentsPage() {
               Incident Lifecycle Distribution
             </CardTitle>
             <CardDescription className="text-xs">
-              Live case distribution across all 6 response stages
+              Case distribution across all 6 response stages
             </CardDescription>
           </CardHeader>
           <CardContent className="h-56">
@@ -414,10 +676,10 @@ export default function IncidentsPage() {
                 <YAxis
                   type="category"
                   dataKey="severity"
+                  width={56}
                   tick={{ fill: "#94A3B8", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
-                  width={65}
                 />
                 <Tooltip
                   contentStyle={{
@@ -516,7 +778,9 @@ export default function IncidentsPage() {
                       colSpan={8}
                       className="text-muted-foreground py-8 text-center text-xs"
                     >
-                      No incident cases match the selected filters.
+                      {apiError
+                        ? "Unable to load live incident cases while backend is unreachable."
+                        : "No incident cases match the selected filters."}
                     </TableCell>
                   </TableRow>
                 )}
@@ -581,34 +845,83 @@ export default function IncidentsPage() {
       </Card>
 
       {/* Manual Incident Creation Dialog */}
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-h-[90vh] max-w-lg overflow-x-hidden overflow-y-auto">
+      <Dialog
+        open={createOpen}
+        onOpenChange={(open) => {
+          setCreateOpen(open);
+          if (!open) setFormError(null);
+        }}
+      >
+        <DialogContent className="max-h-[90vh] max-w-xl overflow-x-hidden overflow-y-auto">
           <DialogHeader className="min-w-0 pr-6 text-left">
             <DialogTitle className="font-heading flex items-center gap-2 text-base">
               <ShieldCheck className="size-4 shrink-0 text-[#00D9FF]" />
               Create Incident Case
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Case will initialize in New stage with automatic investigation timeline and
-              immutable audit tracking.
+              Initializes a tracked case in <strong>New</strong> stage with timeline and
+              immutable audit logging.{" "}
+              {isDemoMode
+                ? "Demo Mode stores isolated synthetic incidents separately."
+                : "Persisted directly to your organization database."}
             </DialogDescription>
           </DialogHeader>
 
           <div className="min-w-0 space-y-3">
+            {formError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-400"
+              >
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-xs">
+              <span className="text-muted-foreground">Initial Incident Status</span>
+              <Badge variant="destructive" className="font-mono text-[10px] uppercase">
+                New
+              </Badge>
+            </div>
+
             <div className="min-w-0 space-y-1">
-              <label className="text-xs font-medium">Incident Title</label>
+              <label htmlFor="inc-title" className="text-xs font-medium">
+                Incident Title <span className="text-red-400">*</span>
+              </label>
               <Input
+                id="inc-title"
                 value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={(e) => {
+                  setNewTitle(e.target.value);
+                  if (formError) setFormError(null);
+                }}
                 placeholder="e.g., Unusual outbound data transfer from test-ubuntu"
                 className="w-full min-w-0"
               />
             </div>
 
+            <div className="min-w-0 space-y-1">
+              <label htmlFor="inc-desc" className="text-xs font-medium">
+                Incident Description
+              </label>
+              <textarea
+                id="inc-desc"
+                rows={3}
+                value={newSummary}
+                onChange={(e) => setNewSummary(e.target.value)}
+                placeholder="Scope, impacted systems, observed behavior, and initial triage summary..."
+                className="border-input bg-background w-full min-w-0 rounded-md border p-2 text-xs"
+              />
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="min-w-0 space-y-1">
-                <label className="text-xs font-medium">Severity</label>
+                <label htmlFor="inc-severity" className="text-xs font-medium">
+                  Severity
+                </label>
                 <select
+                  id="inc-severity"
                   value={newSeverity}
                   onChange={(e) =>
                     setNewSeverity(
@@ -617,15 +930,79 @@ export default function IncidentsPage() {
                   }
                   className="border-input bg-background h-9 w-full min-w-0 rounded-md border px-2.5 text-xs leading-normal"
                 >
-                  <option value="critical">Critical</option>
-                  <option value="high">High</option>
-                  <option value="medium">Medium</option>
                   <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Critical</option>
                 </select>
               </div>
               <div className="min-w-0 space-y-1">
-                <label className="text-xs font-medium">Assign SOC Analyst</label>
+                <label htmlFor="inc-category" className="text-xs font-medium">
+                  Incident Category
+                </label>
                 <select
+                  id="inc-category"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="border-input bg-background h-9 w-full min-w-0 rounded-md border px-2.5 text-xs leading-normal"
+                >
+                  {INCIDENT_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1">
+                <label htmlFor="inc-asset" className="text-xs font-medium">
+                  Affected Endpoint / Asset
+                </label>
+                <Input
+                  id="inc-asset"
+                  list="inc-asset-suggestions"
+                  value={newAsset}
+                  onChange={(e) => setNewAsset(e.target.value)}
+                  placeholder="e.g., test-ubuntu (192.0.2.10)"
+                  className="w-full min-w-0"
+                />
+                <datalist id="inc-asset-suggestions">
+                  {(assets.length > 0
+                    ? assets.map((a) => `${a.hostname} (${a.ip_address})`)
+                    : DEMO_ASSET_OPTIONS
+                  ).map((opt) => (
+                    <option key={opt} value={opt} />
+                  ))}
+                </datalist>
+              </div>
+              <div className="min-w-0 space-y-1">
+                <label htmlFor="inc-source" className="text-xs font-medium">
+                  Detection Source
+                </label>
+                <select
+                  id="inc-source"
+                  value={newDetectionSource}
+                  onChange={(e) => setNewDetectionSource(e.target.value)}
+                  className="border-input bg-background h-9 w-full min-w-0 rounded-md border px-2.5 text-xs leading-normal"
+                >
+                  {DETECTION_SOURCES.map((src) => (
+                    <option key={src} value={src}>
+                      {src}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1">
+                <label htmlFor="inc-assignee" className="text-xs font-medium">
+                  Assign SOC Analyst
+                </label>
+                <select
+                  id="inc-assignee"
                   value={newAssignee}
                   onChange={(e) => setNewAssignee(e.target.value)}
                   className="border-input bg-background h-9 w-full min-w-0 rounded-md border px-2.5 text-xs leading-normal"
@@ -638,15 +1015,30 @@ export default function IncidentsPage() {
                   ))}
                 </select>
               </div>
+              <div className="min-w-0 space-y-1">
+                <label htmlFor="inc-tags" className="text-xs font-medium">
+                  Tags (comma-separated)
+                </label>
+                <Input
+                  id="inc-tags"
+                  value={newTags}
+                  onChange={(e) => setNewTags(e.target.value)}
+                  placeholder="ssh, brute-force, lab"
+                  className="w-full min-w-0"
+                />
+              </div>
             </div>
 
             <div className="min-w-0 space-y-1">
-              <label className="text-xs font-medium">Executive Summary</label>
+              <label htmlFor="inc-notes" className="text-xs font-medium">
+                Initial Investigation Notes
+              </label>
               <textarea
-                rows={3}
-                value={newSummary}
-                onChange={(e) => setNewSummary(e.target.value)}
-                placeholder="Scope, impacted endpoints, and initial triage notes..."
+                id="inc-notes"
+                rows={2}
+                value={newNotes}
+                onChange={(e) => setNewNotes(e.target.value)}
+                placeholder="Initial analyst observations, log references, containment thoughts..."
                 className="border-input bg-background w-full min-w-0 rounded-md border p-2 text-xs"
               />
             </div>
@@ -654,7 +1046,7 @@ export default function IncidentsPage() {
             {alerts.length > 0 && (
               <div className="min-w-0 space-y-1.5">
                 <label className="text-xs font-medium">
-                  Link Correlated Alerts (Optional)
+                  Related Security Alerts (Optional)
                 </label>
                 <div className="max-h-32 space-y-1 overflow-x-hidden overflow-y-auto rounded-md border p-2">
                   {alerts.slice(0, 8).map((a) => (
@@ -683,6 +1075,7 @@ export default function IncidentsPage() {
                 size="sm"
                 disabled={creating}
                 onClick={() => void handleCreateIncident()}
+                className="bg-[#00D9FF] font-semibold text-[#070B14] hover:bg-[#00D9FF]/90"
               >
                 {creating ? "Creating..." : "Create Case"}
               </Button>
@@ -691,5 +1084,19 @@ export default function IncidentsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function IncidentsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="text-muted-foreground p-6 text-xs">
+          Loading incident response workspace...
+        </div>
+      }
+    >
+      <IncidentsPageContent />
+    </Suspense>
   );
 }

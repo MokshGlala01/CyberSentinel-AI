@@ -139,8 +139,13 @@ class IncidentCreateRequest(BaseModel):
 
     case_number: str | None = Field(default=None, min_length=3, max_length=64)
     title: str = Field(..., min_length=3, max_length=255)
-    summary: str | None = None
+    summary: str | None = Field(default=None, max_length=4000)
     severity: Literal["low", "medium", "high", "critical"] = "high"
+    category: str | None = Field(default=None, max_length=120)
+    affected_asset: str | None = Field(default=None, max_length=255)
+    detection_source: str | None = Field(default=None, max_length=120)
+    investigation_notes: str | None = Field(default=None, max_length=4000)
+    tags: List[str] = Field(default_factory=list, max_length=20)
     assigned_to: UUID | None = None
     alert_ids: List[UUID] = Field(default_factory=list)
     evidence_refs: List[Dict[str, Any]] = Field(default_factory=list)

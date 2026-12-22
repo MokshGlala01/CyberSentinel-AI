@@ -1106,6 +1106,11 @@ export function createIncidentApi(
     title: string;
     summary?: string;
     severity: "low" | "medium" | "high" | "critical";
+    category?: string;
+    affected_asset?: string;
+    detection_source?: string;
+    investigation_notes?: string;
+    tags?: string[];
     assigned_to?: string | null;
     alert_ids?: string[];
   },

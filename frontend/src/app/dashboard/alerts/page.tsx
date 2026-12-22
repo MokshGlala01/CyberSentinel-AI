@@ -333,6 +333,23 @@ export default function AlertsPage() {
     }
   };
 
+  const handleCreateIncidentFromAlert = (alert: AlertRecord) => {
+    const params = new URLSearchParams({
+      create: "1",
+      alertId: alert.id,
+      title: alert.title,
+      severity:
+        alert.severity === "critical" ||
+        alert.severity === "high" ||
+        alert.severity === "medium" ||
+        alert.severity === "low"
+          ? alert.severity
+          : "high",
+      source: alert.source,
+    });
+    router.push(`/dashboard/incidents?${params.toString()}`);
+  };
+
   const handleEscalateToIncident = async (alert: AlertRecord) => {
     if (isDemoMode || !accessToken) {
       toast.success("Escalated alert to Incident INC-2026-0041 (Demo Mode)");
@@ -822,10 +839,10 @@ export default function AlertsPage() {
                                 </Button>
                                 <Button
                                   size="xs"
-                                  onClick={() => void handleEscalateToIncident(alert)}
+                                  onClick={() => handleCreateIncidentFromAlert(alert)}
                                 >
                                   <ShieldAlert className="size-3" />
-                                  Escalate
+                                  Create Incident from Alert
                                 </Button>
                               </>
                             )}
@@ -1161,10 +1178,17 @@ export default function AlertsPage() {
                       </div>
                       <Button
                         size="xs"
-                        onClick={() => void handleEscalateToIncident(selectedAlert)}
+                        onClick={() => handleCreateIncidentFromAlert(selectedAlert)}
                       >
                         <ShieldAlert className="size-3.5" />
-                        Escalate to Incident
+                        Create Incident from Alert
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => void handleEscalateToIncident(selectedAlert)}
+                      >
+                        Quick Escalate
                       </Button>
                     </div>
                   </div>

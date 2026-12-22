@@ -107,6 +107,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Authorization",
             "Content-Type",
             "Accept",
+            "Cache-Control",
+            "Pragma",
             "X-Organization-Id",
             "X-CyberSentinel-Signature",
             "X-CyberSentinel-Event",

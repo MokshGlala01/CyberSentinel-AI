@@ -55,6 +55,11 @@ function VerifyEmailContent() {
           {email && <span className="text-foreground font-mono">{email}</span>}. Confirm
           your address before signing in to the SOC console.
         </p>
+        <p className="text-muted-foreground/90 text-[11px] leading-relaxed">
+          No email after a few minutes? Check your spam folder, confirm you haven&apos;t
+          already verified this account, or verify custom SMTP / rate limits in Supabase
+          Authentication settings (built-in email is heavily rate-limited).
+        </p>
 
         <div className="flex flex-col gap-2 pt-2">
           {email && (

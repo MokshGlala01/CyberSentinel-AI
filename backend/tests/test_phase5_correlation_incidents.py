@@ -515,3 +515,65 @@ def test_rule_versioning_manual_incident_false_positive_and_isolation(
         ).status_code
         == 404
     )
+
+
+def test_manual_incident_creation_metadata_notes_audit_and_rbac(
+    phase5_env: TestClient,
+) -> None:
+    """Verify rich manual incident creation, initial note/timeline/audit, and Viewer 403."""
+    client = phase5_env
+    analyst_hdr = {"Authorization": f"Bearer {_make_token(ANALYST_A_ID, 'analyst@sentinel.test')}"}
+    viewer_hdr = {"Authorization": f"Bearer {_make_token(VIEWER_A_ID, 'viewer@sentinel.test')}"}
+
+    # Viewer cannot create incidents (403)
+    denied = client.post(
+        "/api/v1/incidents",
+        headers=viewer_hdr,
+        json={"title": "Unauthorized Viewer Case", "severity": "low"},
+    )
+    assert denied.status_code == 403
+
+    # Validation rejects too-short title (422)
+    invalid = client.post(
+        "/api/v1/incidents",
+        headers=analyst_hdr,
+        json={"title": "ab", "severity": "high"},
+    )
+    assert invalid.status_code == 422
+
+    # Authorized SOC Analyst creates incident with full metadata & initial notes
+    created = client.post(
+        "/api/v1/incidents",
+        headers=analyst_hdr,
+        json={
+            "title": "Suspicious SSH Key Modification",
+            "summary": "Unexpected authorized_keys change detected on lab endpoint.",
+            "severity": "critical",
+            "category": "File Integrity",
+            "affected_asset": "test-ubuntu (192.0.2.10)",
+            "detection_source": "Wazuh SIEM",
+            "investigation_notes": "Verify sudoers and recent SSH sessions.",
+            "tags": ["ssh", "fim", "  ", "lab"],
+        },
+    )
+    assert created.status_code == 201
+    inc = created.json()
+    assert inc["status"] == "new"
+    assert inc["case_number"].startswith("INC-")
+    assert inc["severity"] == "critical"
+
+    detail = client.get(f"/api/v1/incidents/{inc['id']}", headers=analyst_hdr)
+    assert detail.status_code == 200
+    body = detail.json()
+    assert any(
+        entry["event_type"] == "INCIDENT_CREATED"
+        and entry["metadata"].get("category") == "File Integrity"
+        and entry["metadata"].get("affected_asset") == "test-ubuntu (192.0.2.10)"
+        and entry["metadata"].get("detection_source") == "Wazuh SIEM"
+        and entry["metadata"].get("tags") == ["ssh", "fim", "lab"]
+        for entry in body["timeline"]
+    )
+    assert any(
+        "Verify sudoers" in note["content"] and note["is_pinned"] for note in body["notes"]
+    )
+    assert any(a["action"] == "INCIDENT_CREATED" for a in body["audit_history"])
