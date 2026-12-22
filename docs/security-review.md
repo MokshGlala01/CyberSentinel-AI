@@ -1,6 +1,6 @@
 # CyberSentinel AI — Security Review
 
-**Review Date:** 2026-12-21  
+**Review Date:** 2026-12-22  
 **Reviewer Scope:** Full codebase audit (`backend/`, `frontend/`, `supabase/migrations/`, `automation/`) covering OWASP Top 10, API security, multi-tenant isolation, file handling, SSRF, XSS, and credential hygiene.
 
 ---
@@ -32,7 +32,10 @@
 | **S-06** | Medium | ReportLab `Paragraph()` interpolated raw strings without XML escaping, and Phase 10 CSV exports lacked formula neutralization. | Added `html.escape` (`_pdf_safe`) for ReportLab paragraphs and `_sanitize_csv_cell` formula prefixing (`'`), verified by unit test. |
 | **S-07** | Low | Signed PDF/CSV download responses omitted `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`. | Added both headers to `/api/v1/reports/{id}/download` and `/api/v1/assessment/reports/{id}/download`. |
 | **BUG-01** | High (Functional) | `report_center_service.py` and `ai_assistant_service.py` referenced nonexistent `Incident.incident_code` (actual column: `Incident.case_number`), and `report_center_service.py` sliced nullable `EvidenceFile.sha256_hash` directly. | Replaced with `Incident.case_number` and null-safe `ev.original_filename or ev.file_name` / `(ev.sha256_hash or 'pending')[:16]`. Caught by Phase 11 E2E test and fixed before sign-off. |
+| **BUG-02** | High (Functional / PG) | Hybrid Supabase Cloud Auth + local PostgreSQL (`localhost:5432/cybersentinel`) failed `profiles_id_fkey` (`500 A database operation failed.`) because local `auth.users` lacked the cloud user and `raw_user_meta_data` column required by `handle_new_user()`. | Added `raw_user_meta_data JSONB` to local stub `auth.users`, synced existing cloud user (`administrator` in `CyberSentinel Lab`), and updated `deps.py` to roll back on `IntegrityError` and return explicit `409 Conflict` instead of opaque `500`. |
+| **BUG-03** | High (Functional / PG) | SQLAlchemy mapped 4 PostgreSQL `INET` columns (`assets.ip_address`, `security_events.source_ip`, `security_events.destination_ip`, `audit_logs.ip_address`) as `String(64)`, causing `DatatypeMismatch` (`500`) on PostgreSQL writes (masked by SQLite). | Added `PgInetAsString(TypeDecorator[str])` in `backend/app/models/soc.py` (native PG `INET`, SQLite `String(64)`, string result coercion) and `_normalize_ip()` in `backend/app/services/audit_service.py`. Verified on live PostgreSQL. |
 | **A11Y-01** | Low | Mobile top-bar Search SOC icon button lacked an `aria-label` when text collapsed below `md`. | Added `aria-label="Open SOC search and command palette"` in `frontend/src/components/dashboard/dashboard-header.tsx`. |
+| **UI-01** | Medium / High (Mobile) | Step 11.7 found `Create Incident Case` clipping horizontally on `390px` mobile, Global Search `X` overlapping `ESC`/placeholder, tablet `768px` header `<h1>` truncation, and events filter `<select>` wrapping to 2 lines at `768px`. | Fixed in `incidents/page.tsx`, `command-palette.tsx`, `dashboard-header.tsx`, `events/page.tsx`, and `globals.css`; re-verified in Chromium across `1280x800`, `768x1024`, and `390x844`. |
 
 ---
 

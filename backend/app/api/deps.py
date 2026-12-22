@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
@@ -54,7 +55,23 @@ def get_or_sync_profile(db: Session, claims: AuthenticatedClaims) -> Profile:
             full_name=claims.full_name or None,
         )
         db.add(profile)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            existing = db.get(Profile, claims.user_id)
+            if existing is not None:
+                return existing
+            if "profiles_id_fkey" in str(getattr(exc, "orig", exc)):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        "Authenticated user is missing from database auth.users. "
+                        "Use the matching Supabase DATABASE_URL or sync the user "
+                        "into local auth.users."
+                    ),
+                ) from exc
+            raise
         db.refresh(profile)
     return profile
 

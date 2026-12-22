@@ -166,7 +166,7 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
           className="text-muted-foreground gap-2"
         >
           <Search className="size-3.5" />
-          <span className="hidden md:inline">Search SOC...</span>
+          <span className="hidden xl:inline">Search SOC...</span>
           <kbd className="border-border bg-muted hidden rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block">
             Ctrl+K
           </kbd>
@@ -192,7 +192,7 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
         )}
 
         {/* Live FastAPI Health Pill */}
-        <Link href="/dashboard/integrations" className="hidden md:inline-flex">
+        <Link href="/dashboard/integrations" className="hidden lg:inline-flex">
           <Badge
             variant={
               apiStatus === "online"
@@ -311,7 +311,7 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
               <span className="flex size-5 items-center justify-center rounded-full bg-[#00D9FF]/20 text-[#00D9FF]">
                 <User className="size-3.5" />
               </span>
-              <span className="hidden max-w-28 truncate text-xs font-medium sm:inline">
+              <span className="hidden max-w-28 truncate text-xs font-medium lg:inline">
                 {displayName}
               </span>
             </Button>

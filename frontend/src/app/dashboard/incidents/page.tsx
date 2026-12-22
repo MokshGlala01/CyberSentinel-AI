@@ -582,10 +582,10 @@ export default function IncidentsPage() {
 
       {/* Manual Incident Creation Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
+        <DialogContent className="max-h-[90vh] max-w-lg overflow-x-hidden overflow-y-auto">
+          <DialogHeader className="min-w-0 pr-6 text-left">
             <DialogTitle className="font-heading flex items-center gap-2 text-base">
-              <ShieldCheck className="size-4 text-[#00D9FF]" />
+              <ShieldCheck className="size-4 shrink-0 text-[#00D9FF]" />
               Create Incident Case
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -594,18 +594,19 @@ export default function IncidentsPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3">
-            <div className="space-y-1">
+          <div className="min-w-0 space-y-3">
+            <div className="min-w-0 space-y-1">
               <label className="text-xs font-medium">Incident Title</label>
               <Input
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="e.g., Unusual outbound data transfer from test-ubuntu"
+                className="w-full min-w-0"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1">
                 <label className="text-xs font-medium">Severity</label>
                 <select
                   value={newSeverity}
@@ -614,7 +615,7 @@ export default function IncidentsPage() {
                       e.target.value as "low" | "medium" | "high" | "critical"
                     )
                   }
-                  className="border-input bg-background h-9 w-full rounded-md border px-2.5 text-xs"
+                  className="border-input bg-background h-9 w-full min-w-0 rounded-md border px-2.5 text-xs leading-normal"
                 >
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
@@ -622,12 +623,12 @@ export default function IncidentsPage() {
                   <option value="low">Low</option>
                 </select>
               </div>
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <label className="text-xs font-medium">Assign SOC Analyst</label>
                 <select
                   value={newAssignee}
                   onChange={(e) => setNewAssignee(e.target.value)}
-                  className="border-input bg-background h-9 w-full rounded-md border px-2.5 text-xs"
+                  className="border-input bg-background h-9 w-full min-w-0 rounded-md border px-2.5 text-xs leading-normal"
                 >
                   <option value="">Unassigned</option>
                   {members.map((m) => (
@@ -639,33 +640,33 @@ export default function IncidentsPage() {
               </div>
             </div>
 
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <label className="text-xs font-medium">Executive Summary</label>
               <textarea
                 rows={3}
                 value={newSummary}
                 onChange={(e) => setNewSummary(e.target.value)}
                 placeholder="Scope, impacted endpoints, and initial triage notes..."
-                className="border-input bg-background w-full rounded-md border p-2 text-xs"
+                className="border-input bg-background w-full min-w-0 rounded-md border p-2 text-xs"
               />
             </div>
 
             {alerts.length > 0 && (
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <label className="text-xs font-medium">
                   Link Correlated Alerts (Optional)
                 </label>
-                <div className="max-h-32 space-y-1 overflow-y-auto rounded-md border p-2">
+                <div className="max-h-32 space-y-1 overflow-x-hidden overflow-y-auto rounded-md border p-2">
                   {alerts.slice(0, 8).map((a) => (
                     <label
                       key={a.id}
-                      className="flex cursor-pointer items-center gap-2 text-xs"
+                      className="flex min-w-0 cursor-pointer items-center gap-2 text-xs"
                     >
                       <input
                         type="checkbox"
                         checked={selectedAlertIds.includes(a.id)}
                         onChange={() => toggleAlertSelection(a.id)}
-                        className="size-3.5 rounded"
+                        className="size-3.5 shrink-0 rounded"
                       />
                       <span className="truncate">{a.title}</span>
                     </label>
@@ -674,7 +675,7 @@ export default function IncidentsPage() {
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Button variant="outline" size="sm" onClick={() => setCreateOpen(false)}>
                 Cancel
               </Button>

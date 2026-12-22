@@ -1,11 +1,22 @@
 """Append-only audit logging service."""
 
+import ipaddress
 from typing import Any, Dict
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models.soc import AuditLog
+
+
+def _normalize_ip(ip_address: str | None) -> str | None:
+    """Return a valid IP literal for PostgreSQL INET columns, or None."""
+    if not ip_address:
+        return None
+    try:
+        return str(ipaddress.ip_address(ip_address.strip()))
+    except ValueError:
+        return None
 
 
 def record_audit_event(
@@ -28,7 +39,7 @@ def record_audit_event(
         resource_type=resource_type,
         resource_id=resource_id,
         outcome=outcome,
-        ip_address=ip_address,
+        ip_address=_normalize_ip(ip_address),
         metadata_json=metadata or {},
     )
     db.add(entry)

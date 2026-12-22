@@ -14,12 +14,39 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    TypeDecorator,
     Uuid,
 )
+from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.models.organization import utc_now
+
+
+class PgInetAsString(TypeDecorator[str]):
+    """Store IP literals as PostgreSQL INET and return plain strings everywhere."""
+
+    impl = String(64)
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect: Any) -> Any:
+        if dialect.name == "postgresql":
+            return dialect.type_descriptor(INET())
+        return dialect.type_descriptor(String(64))
+
+    def process_bind_param(self, value: Any, dialect: Any) -> str | None:
+        if value is None:
+            return None
+        return str(value)
+
+    def process_result_value(self, value: Any, dialect: Any) -> str | None:
+        if value is None:
+            return None
+        return str(value)
+
+
+INET_TYPE = PgInetAsString()
 
 
 class Asset(Base):
@@ -32,7 +59,7 @@ class Asset(Base):
         Uuid(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
     )
     hostname: Mapped[str] = mapped_column(String(255), nullable=False)
-    ip_address: Mapped[str] = mapped_column(String(64), nullable=False)
+    ip_address: Mapped[str] = mapped_column(INET_TYPE, nullable=False)
     os_family: Mapped[str | None] = mapped_column(String(120), nullable=True)
     asset_type: Mapped[str] = mapped_column(String(32), default="server", nullable=False)
     criticality: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
@@ -104,8 +131,8 @@ class SecurityEvent(Base):
     source: Mapped[str] = mapped_column(String(32), nullable=False)
     event_type: Mapped[str] = mapped_column(String(160), nullable=False)
     severity: Mapped[str] = mapped_column(String(32), nullable=False)
-    source_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    destination_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source_ip: Mapped[str | None] = mapped_column(INET_TYPE, nullable=True)
+    destination_ip: Mapped[str | None] = mapped_column(INET_TYPE, nullable=True)
     mitre_tactic: Mapped[str | None] = mapped_column(String(120), nullable=True)
     mitre_technique: Mapped[str | None] = mapped_column(String(64), nullable=True)
     hostname: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -674,7 +701,7 @@ class AuditLog(Base):
     resource_type: Mapped[str] = mapped_column(String(120), nullable=False)
     resource_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     outcome: Mapped[str] = mapped_column(String(32), default="allowed", nullable=False)
-    ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(INET_TYPE, nullable=True)
     metadata_json: Mapped[Dict[str, Any]] = mapped_column(
         "metadata", JSON, default=dict, nullable=False
     )

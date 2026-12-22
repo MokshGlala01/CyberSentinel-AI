@@ -138,6 +138,9 @@
   .font-mono {
     font-family: var(--font-mono);
   }
+  select {
+    line-height: normal;
+  }
 }
 
 /* Subtle cyber grid animation */

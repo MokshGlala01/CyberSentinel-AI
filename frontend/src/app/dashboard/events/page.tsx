@@ -429,8 +429,8 @@ export default function EventsPage() {
       {/* Filters */}
       <Card className="glass-panel">
         <CardHeader className="space-y-3">
-          <div className="grid gap-3 md:grid-cols-12">
-            <div className="relative md:col-span-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+            <div className="relative sm:col-span-2 lg:col-span-4">
               <Search className="text-muted-foreground absolute top-2.5 left-2.5 size-4" />
               <Input
                 className="pl-8"
@@ -450,7 +450,7 @@ export default function EventsPage() {
                 setSeverityFilter(e.target.value);
                 setPage(1);
               }}
-              className="border-input bg-background h-9 rounded-md border px-3 text-xs md:col-span-2"
+              className="border-input bg-background h-9 w-full rounded-md border px-3 text-xs leading-normal lg:col-span-2"
             >
               <option value="all">All Severities</option>
               <option value="critical">Critical</option>
@@ -467,7 +467,7 @@ export default function EventsPage() {
                 setSourceFilter(e.target.value);
                 setPage(1);
               }}
-              className="border-input bg-background h-9 rounded-md border px-3 text-xs md:col-span-2"
+              className="border-input bg-background h-9 w-full rounded-md border px-3 text-xs leading-normal lg:col-span-2"
             >
               <option value="all">All Sources</option>
               <option value="wazuh">Wazuh</option>
@@ -489,7 +489,7 @@ export default function EventsPage() {
                 setStartDate(e.target.value);
                 setPage(1);
               }}
-              className="text-xs md:col-span-2"
+              className="text-xs lg:col-span-2"
             />
             <Input
               type="date"
@@ -499,7 +499,7 @@ export default function EventsPage() {
                 setEndDate(e.target.value);
                 setPage(1);
               }}
-              className="text-xs md:col-span-2"
+              className="text-xs lg:col-span-2"
             />
           </div>
         </CardHeader>

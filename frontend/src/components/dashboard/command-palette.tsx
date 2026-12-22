@@ -87,16 +87,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="border-border flex items-center border-b px-3">
-          <Search className="text-muted-foreground mr-2 size-4 shrink-0" />
+        <div className="border-border flex items-center gap-2 border-b px-3 pr-11">
+          <Search className="text-muted-foreground size-4 shrink-0" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search routes, MITRE IDs (T1110), hosts, or actions..."
-            className="h-12 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+            className="h-12 min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
             autoFocus
           />
-          <kbd className="border-border bg-muted text-muted-foreground hidden rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block">
+          <kbd className="border-border bg-muted text-muted-foreground hidden shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-block">
             ESC
           </kbd>
         </div>

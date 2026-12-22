@@ -1,7 +1,7 @@
 # CyberSentinel AI — Testing Guide
 
-**Last Updated:** 2026-12-21  
-**Scope:** Automated unit/integration tests, static analysis, security checks, production builds, and browser-based E2E verification.
+**Last Updated:** 2026-12-22  
+**Scope:** Automated unit/integration tests, static analysis, security checks, production builds, Playwright E2E configuration, and browser-based responsive verification.
 
 ---
 
@@ -9,12 +9,14 @@
 
 | Layer | Tooling | Command |
 | :--- | :--- | :--- |
-| Backend Lint & Tests | Ruff + Pytest (`FastAPI TestClient`, isolated SQLite + temp evidence vault) | `cd backend; .\.venv\Scripts\ruff.exe check .; .\.venv\Scripts\python.exe -m pytest -v` |
+| Backend Lint & Tests | `pip check` + Ruff + Pytest (`FastAPI TestClient` with `httpx2`, isolated SQLite + temp evidence vault) | `cd backend; .\.venv\Scripts\python.exe -m pip check; .\.venv\Scripts\ruff.exe check .; .\.venv\Scripts\python.exe -m pytest -v` |
 | ML Lint & Tests | Ruff + Pytest | `cd ml; .\.venv\Scripts\ruff.exe check .; .\.venv\Scripts\pytest.exe -v` |
+| Frontend Unit & Component | Vitest `5.1.2` + React Testing Library + jsdom (`tests/**/*.test.{ts,tsx}`, excludes `e2e/**`) | `cd frontend; npm test` |
+| Frontend E2E (Playwright) | `@playwright/test` `1.66.1` + Chromium (`e2e/**/*.spec.ts`, HTML reporter) | `cd frontend; npx playwright test --list; npx playwright test` |
 | Frontend Format & Lint | Prettier + ESLint | `cd frontend; npm run format:check; npm run lint` |
-| Frontend Typecheck & Build | TypeScript (`tsc --noEmit`) + Next.js Turbopack | `cd frontend; npm run typecheck; npm run build` |
+| Frontend Typecheck & Build | TypeScript (`tsc --noEmit`) + Next.js `16.5.1` Turbopack | `cd frontend; npm run typecheck; npm run build` |
 | Dependency Audit | npm audit | `cd frontend; npm audit --audit-level=moderate` |
-| Browser E2E Verification | Headless Chromium / Playwright-based verification across `1280x800`, `768x1024`, and `390x844` | Verified against `http://localhost:3000` and `http://127.0.0.1:8000` |
+| Browser Responsive QA | Headless Chromium across `1280x800`, `768x1024`, and `390x844` | Verified against `http://localhost:3000` and `http://127.0.0.1:8000` |
 
 ---
 

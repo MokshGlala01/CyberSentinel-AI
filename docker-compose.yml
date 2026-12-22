@@ -1,22 +1,44 @@
+# CyberSentinel AI — Production-Ready Local & Demo Docker Compose
+# IMPORTANT: Keep Wazuh (:9200/:55000), Snort, private evidence, and active
+# scanning tools inside an isolated private lab network. Never expose them publicly.
+
 services:
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: cybersentinel-backend
+    restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
-      - ./backend/.env.example
+      - path: ./backend/.env.example
+        required: true
+      - path: ./backend/.env
+        required: false
     environment:
-      - ENVIRONMENT=development
-      - CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - DEBUG=${DEBUG:-false}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      - ML_MODELS_DIR=/ml/models
+      - ML_EVALUATION_PATH=/ml/evaluation/model_evaluation_report.json
+      - UVICORN_WORKERS=${UVICORN_WORKERS:-1}
+    volumes:
+      - ./ml/models:/ml/models:ro
+      - ./ml/evaluation:/ml/evaluation:ro
+      - backend_vault:/app/.local_vault
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
-      interval: 15s
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/v1/health"]
+      interval: 20s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - cybersentinel-net
 
@@ -24,29 +46,63 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-CyberSentinel AI}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
     container_name: cybersentinel-frontend
+    restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     env_file:
-      - ./frontend/.env.example
+      - path: ./frontend/.env.example
+        required: true
+      - path: ./frontend/.env.local
+        required: false
     environment:
-      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - cybersentinel-net
 
+  # Optional SOAR automation (private lab only — bound strictly to localhost)
   n8n:
     image: n8nio/n8n:latest
     container_name: cybersentinel-n8n
-    profiles: ["automation"]
+    restart: unless-stopped
+    profiles: ["automation", "private-lab"]
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     env_file:
-      - ./automation/.env.example
+      - path: ./automation/.env.example
+        required: true
+    volumes:
+      - n8n_data:/home/node/.n8n
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       - cybersentinel-net
+
+volumes:
+  backend_vault:
+  n8n_data:
 
 networks:
   cybersentinel-net:
