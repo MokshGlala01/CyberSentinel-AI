@@ -172,14 +172,18 @@ function IncidentsPageContent() {
     (Boolean(accessToken) &&
       (activeRole === "administrator" || activeRole === "soc_analyst"));
 
+  const isNoOrganization =
+    backendStatus === "no_organization" ||
+    Boolean(apiError?.toLowerCase().includes("does not belong to any organization"));
+
   const readOnlyReason = useMemo(() => {
     if (canWrite) return null;
     if (isLiveAuthenticated && !activeRole) {
+      if (isNoOrganization) {
+        return "Your account is authenticated and the FastAPI API is connected, but you do not belong to any organization yet. Accept an administrator invitation or create an isolated workspace on Organization Onboarding.";
+      }
       if (backendStatus === "database_unavailable") {
         return `Backend API is reachable, but the database is unavailable (${backendError ?? "database unreachable"}). Verify Render DATABASE_URL points to Supabase Cloud PostgreSQL.`;
-      }
-      if (backendStatus === "no_organization") {
-        return `Authenticated, but your account has no organization membership (${backendError ?? "403 Forbidden"}). Ask an Administrator to add you to an organization.`;
       }
       if (backendStatus === "unauthorized") {
         return `Backend rejected the Supabase JWT (${backendError ?? "401 Unauthorized"}). Verify SUPABASE_URL and signing configuration on the backend, then sign in again.`;
@@ -193,7 +197,14 @@ function IncidentsPageContent() {
       return "Read-only Viewer role: creating incidents requires SOC Analyst or Administrator permissions.";
     }
     return "Authentication is required to create live incidents. Sign in as an authorized SOC Analyst/Administrator or continue in Demo Mode.";
-  }, [activeRole, backendError, backendStatus, canWrite, isLiveAuthenticated]);
+  }, [
+    activeRole,
+    backendError,
+    backendStatus,
+    canWrite,
+    isLiveAuthenticated,
+    isNoOrganization,
+  ]);
 
   const loadIncidents = useCallback(async () => {
     if (!isLiveAuthenticated || !accessToken) {
@@ -539,29 +550,40 @@ function IncidentsPageContent() {
               <p className="text-amber-300/90">{readOnlyReason}</p>
             </div>
           </div>
-          {isLiveAuthenticated &&
-            !activeRole &&
-            typeof switchToDemoMode === "function" && (
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={async () => {
-                  await switchToDemoMode();
-                  toast.info("Switched to isolated Demo Mode", {
-                    description:
-                      "Live session signed out. Synthetic incidents are stored separately.",
-                  });
-                }}
-                className="border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
-              >
-                <FlaskConical className="size-3" />
-                Switch to Demo Mode
-              </Button>
-            )}
+          {isLiveAuthenticated && !activeRole && (
+            <div className="flex flex-wrap items-center gap-2">
+              {isNoOrganization && (
+                <Button
+                  asChild
+                  size="xs"
+                  className="bg-[#00D9FF] font-semibold text-[#070B14] hover:bg-[#00D9FF]/90"
+                >
+                  <Link href="/dashboard/onboarding">Set Up Organization</Link>
+                </Button>
+              )}
+              {typeof switchToDemoMode === "function" && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={async () => {
+                    await switchToDemoMode();
+                    toast.info("Switched to isolated Demo Mode", {
+                      description:
+                        "Live session signed out. Synthetic incidents are stored separately.",
+                    });
+                  }}
+                  className="border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                >
+                  <FlaskConical className="size-3" />
+                  Switch to Demo Mode
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {apiError && isLiveAuthenticated && (
+      {apiError && isLiveAuthenticated && !isNoOrganization && (
         <div
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-400"

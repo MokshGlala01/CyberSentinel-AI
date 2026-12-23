@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertTriangle, FlaskConical, RefreshCw, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  Building2,
+  FlaskConical,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -53,20 +60,29 @@ export function DemoModeBanner({
   }
 
   if (user && !isDemoMode) {
+    const isMissingOrg = backendStatus === "no_organization";
     const statusLabel =
       backendStatus === "checking"
         ? "Verifying..."
-        : backendStatus === "unreachable"
-          ? "API Unreachable / CORS"
-          : backendStatus === "database_unavailable"
-            ? "Database Unreachable"
-            : backendStatus === "no_organization"
-              ? "No Organization"
+        : isMissingOrg
+          ? "No Organization"
+          : backendStatus === "unreachable"
+            ? "API Unreachable / CORS"
+            : backendStatus === "database_unavailable"
+              ? "Database Unreachable"
               : backendStatus === "unauthorized"
                 ? "JWT Rejected"
                 : backendStatus === "sync_conflict"
                   ? "User Sync Required"
                   : "RBAC Unverified";
+
+    const headline = isMissingOrg
+      ? "Organization Membership Required:"
+      : "Supabase Auth Active — Backend Verification Unavailable:";
+
+    const bodyText = isMissingOrg
+      ? "Supabase Auth is active and the FastAPI API is connected, but your account does not belong to any organization yet. Live operations remain locked until you accept an invitation or create an isolated workspace."
+      : "You are signed in, so live mode is not mixing synthetic demo records. Organization permissions remain locked until FastAPI verifies your membership.";
 
     return (
       <div
@@ -74,17 +90,16 @@ export function DemoModeBanner({
         className="flex flex-col gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs lg:flex-row lg:items-center lg:justify-between"
       >
         <div className="flex items-start gap-2.5">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+          {isMissingOrg ? (
+            <Building2 className="mt-0.5 size-4 shrink-0 text-amber-500" />
+          ) : (
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+          )}
           <div className="space-y-0.5">
             <p className="text-foreground/90">
-              <span className="font-semibold text-amber-500">
-                Supabase Auth Active — Backend Verification Unavailable:
-              </span>{" "}
-              You are signed in, so live mode is <strong>not</strong> mixing synthetic
-              demo records. Organization permissions remain locked until FastAPI verifies
-              your membership.
+              <span className="font-semibold text-amber-500">{headline}</span> {bodyText}
             </p>
-            {backendError && (
+            {backendError && !isMissingOrg && (
               <p className="text-muted-foreground font-mono text-[11px]">
                 Detail: {backendError}
               </p>
@@ -95,6 +110,18 @@ export function DemoModeBanner({
           <Badge variant="warning" className="w-fit font-mono text-[10px] uppercase">
             {statusLabel}
           </Badge>
+          {isMissingOrg && (
+            <Button
+              asChild
+              size="xs"
+              className="bg-[#00D9FF] font-semibold text-[#070B14] hover:bg-[#00D9FF]/90"
+            >
+              <Link href="/dashboard/onboarding">
+                <Building2 className="size-3" />
+                Set Up Organization
+              </Link>
+            </Button>
+          )}
           {typeof refreshAuth === "function" && (
             <Button
               size="xs"

@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_ROLE_KEY: str | None = None
     SUPABASE_JWT_SECRET: str | None = None
     SIGNED_URL_TTL_SECONDS: int = 300
+    ALLOW_SELF_SERVICE_ORG_CREATION: bool = True
+    MAX_ORGS_PER_USER: int = 3
 
     # Rate Limiting & Ingestion Guardrails
     RATE_LIMIT_ENABLED: bool = True

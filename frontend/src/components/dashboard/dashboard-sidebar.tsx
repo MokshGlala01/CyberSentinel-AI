@@ -101,15 +101,18 @@ export function DashboardSidebar() {
               </Badge>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2">
+            <Link
+              href="/dashboard/onboarding"
+              className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 transition-colors hover:bg-amber-500/15"
+            >
               <div className="flex min-w-0 items-center gap-2 text-xs text-amber-500">
                 <ShieldCheck className="size-3.5 shrink-0" />
                 <span className="truncate font-medium">Auth Active</span>
               </div>
               <Badge variant="warning" className="font-mono text-[10px] uppercase">
-                RBAC Pending
+                Org Setup
               </Badge>
-            </div>
+            </Link>
           )
         ) : (
           <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2">

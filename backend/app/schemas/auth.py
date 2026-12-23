@@ -65,3 +65,65 @@ class MemberAddRequest(BaseModel):
 
     email: str
     role: RoleType = "viewer"
+
+
+class OrganizationCreateRequest(BaseModel):
+    """Create a brand-new isolated organization (caller cannot specify role/tier/id)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(..., min_length=2, max_length=120)
+    slug: str | None = Field(
+        default=None, min_length=2, max_length=80, pattern=r"^[a-z0-9-]+$"
+    )
+
+
+class OrganizationCreateResponse(BaseModel):
+    """Created isolated organization and the caller's initial owner membership."""
+
+    organization_id: UUID
+    organization_name: str
+    organization_slug: str
+    plan_tier: str
+    role: RoleType
+    created_at: datetime
+
+
+class InvitationCreateRequest(BaseModel):
+    """Administrator-only request to issue an expiring single-use invite token."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(..., min_length=3, max_length=320)
+    role: RoleType = "viewer"
+    expires_in_hours: int = Field(default=72, ge=1, le=168)
+
+
+class InvitationOut(BaseModel):
+    """Organization invitation summary (never exposes token_hash)."""
+
+    id: UUID
+    organization_id: UUID
+    organization_name: str | None = None
+    organization_slug: str | None = None
+    email: str
+    role: RoleType
+    status: Literal["pending", "accepted", "revoked", "expired"]
+    expires_at: datetime
+    created_at: datetime
+    accepted_at: datetime | None = None
+
+
+class InvitationCreateResponse(InvitationOut):
+    """One-time response including the plaintext invite token for admin delivery."""
+
+    invite_token: str
+
+
+class InvitationAcceptRequest(BaseModel):
+    """Redeem an invitation strictly bound to the caller's verified JWT email."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: str | None = Field(default=None, min_length=16, max_length=256)
+    invitation_id: UUID | None = None

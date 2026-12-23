@@ -90,8 +90,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
       if (result.ok && result.data) {
         setBackendProfile(result.data);
-        setBackendStatus("connected");
-        setBackendError(null);
+        if (result.data.memberships.length === 0) {
+          setBackendStatus("no_organization");
+          setBackendError("User does not belong to any organization.");
+        } else {
+          setBackendStatus("connected");
+          setBackendError(null);
+        }
         if (result.data.active_organization_id && !preferredOrgId) {
           setSelectedOrgId(result.data.active_organization_id);
         }

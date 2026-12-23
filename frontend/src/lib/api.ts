@@ -380,6 +380,162 @@ export async function fetchOrganizationMembers(
   }
 }
 
+export interface OrganizationCreateResponse {
+  organization_id: string;
+  organization_name: string;
+  organization_slug: string;
+  plan_tier: string;
+  role: RoleType;
+  created_at: string;
+}
+
+export interface OrganizationInvitationRecord {
+  id: string;
+  organization_id: string;
+  organization_name?: string | null;
+  organization_slug?: string | null;
+  email: string;
+  role: RoleType;
+  status: "pending" | "accepted" | "revoked" | "expired";
+  expires_at: string;
+  created_at: string;
+  accepted_at?: string | null;
+}
+
+export interface OrganizationInvitationCreateResponse extends OrganizationInvitationRecord {
+  invite_token: string;
+}
+
+export async function createOrganizationApi(
+  accessToken: string,
+  payload: { name: string; slug?: string }
+): Promise<{ ok: boolean; data?: OrganizationCreateResponse; error?: string }> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/organizations`, {
+      method: "POST",
+      headers: buildAuthHeaders(accessToken),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return { ok: true, data: (await res.json()) as OrganizationCreateResponse };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
+export async function fetchMyInvitationsApi(
+  accessToken: string
+): Promise<{ ok: boolean; data?: OrganizationInvitationRecord[]; error?: string }> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/organizations/invitations/mine`, {
+      method: "GET",
+      headers: buildAuthHeaders(accessToken),
+      cache: "no-store",
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return { ok: true, data: (await res.json()) as OrganizationInvitationRecord[] };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
+export async function acceptInvitationApi(
+  accessToken: string,
+  payload: { token?: string; invitation_id?: string }
+): Promise<{ ok: boolean; data?: OrganizationMemberRecord; error?: string }> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/organizations/invitations/accept`, {
+      method: "POST",
+      headers: buildAuthHeaders(accessToken),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return { ok: true, data: (await res.json()) as OrganizationMemberRecord };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
+export async function fetchOrganizationInvitationsApi(
+  accessToken: string,
+  organizationId?: string | null
+): Promise<{ ok: boolean; data?: OrganizationInvitationRecord[]; error?: string }> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/organizations/invitations`, {
+      method: "GET",
+      headers: buildAuthHeaders(accessToken, organizationId),
+      cache: "no-store",
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return { ok: true, data: (await res.json()) as OrganizationInvitationRecord[] };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
+export async function createOrganizationInvitationApi(
+  accessToken: string,
+  payload: { email: string; role: RoleType; expires_in_hours?: number },
+  organizationId?: string | null
+): Promise<{
+  ok: boolean;
+  data?: OrganizationInvitationCreateResponse;
+  error?: string;
+}> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/organizations/invitations`, {
+      method: "POST",
+      headers: buildAuthHeaders(accessToken, organizationId),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return {
+      ok: true,
+      data: (await res.json()) as OrganizationInvitationCreateResponse,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
+export async function revokeOrganizationInvitationApi(
+  accessToken: string,
+  invitationId: string,
+  organizationId?: string | null
+): Promise<{ ok: boolean; data?: OrganizationInvitationRecord; error?: string }> {
+  try {
+    const res = await fetch(
+      `${getApiV1Url()}/organizations/invitations/${invitationId}`,
+      {
+        method: "DELETE",
+        headers: buildAuthHeaders(accessToken, organizationId),
+      }
+    );
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return { ok: true, data: (await res.json()) as OrganizationInvitationRecord };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
 export async function updateOrganizationMemberRole(
   accessToken: string,
   membershipId: string,
