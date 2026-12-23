@@ -1,0 +1,6 @@
+2026-12-23T09:30:01Z demo-ubuntu-01 sshd[5101]: Failed password for invalid user admin from 198.51.100.44 port 44120 ssh2
+2026-12-23T09:30:08Z demo-ubuntu-01 sshd[5104]: Failed password for invalid user admin from 198.51.100.44 port 44122 ssh2
+2026-12-23T09:30:14Z demo-ubuntu-01 sshd[5109]: Failed password for root from 198.51.100.44 port 44128 ssh2
+2026-12-23T09:30:22Z demo-ubuntu-01 sshd[5112]: Failed password for root from 198.51.100.44 port 44133 ssh2
+2026-12-23T09:30:35Z demo-ubuntu-01 sshd[5118]: Accepted publickey for demoops from 192.0.2.12 port 50210 ssh2
+2026-12-23T09:31:02Z demo-ubuntu-01 sudo[5201]: demoops : TTY=pts/0 ; PWD=/home/demoops ; COMMAND=/usr/bin/journalctl -u ssh -n 20

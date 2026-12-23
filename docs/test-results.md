@@ -37,7 +37,7 @@ Only tests actually executed in this repository are marked passing. Live externa
 - **Dependency Check (`pip check`):** `No broken requirements found.`
   - FastAPI `0.166.0`, Starlette `1.10.0`, `httpx` `0.29.0` (preserved for runtime integrations), `httpx2` `2.18.1` (recorded in `backend/requirements.txt` and `backend/requirements.lock` for Starlette `1.x` `TestClient`, requires Python `>=3.11`), `pytest` `9.2.0`, `pytest-asyncio` `1.5.0`.
 - **Ruff Lint (`ruff check .`):** `All checks passed!` (`0` errors, `0` warnings).
-- **Pytest (`python -m pytest -v`):** **`43 passed in 32.35s`** (`0` failed, `0` skipped; includes `test_demo_dataset.py` and `test_siem_phase4.py` strict Live/Synthetic isolation verification, `test_org_onboarding.py`, and `test_database_health.py`).
+- **Pytest (`python -m pytest -v`):** **`43 passed in 26.63s`** (`0` failed, `0` skipped; updated default `GEMINI_MODEL` from deprecated `gemini-2.5-flash` [HTTP `404`] to `gemini-3.5-flash-lite` [verified HTTP `200`]; includes `test_demo_dataset.py`, `test_siem_phase4.py`, `test_org_onboarding.py`, and `test_database_health.py`).
   - Resolved `StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY'` in `backend/app/core/exceptions.py` line 42 and `httpx2` TestClient warning.
   - **Remaining third-party startup warning (not suppressed):** `pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.`
 - **Live PostgreSQL Verification (`localhost:5432/cybersentinel`):**
@@ -50,7 +50,7 @@ Only tests actually executed in this repository are marked passing. Live externa
 ## 3. Automated ML Package Tests (`ml/`)
 
 - **Ruff Lint (`ruff check .`):** `All checks passed!`.
-- **Pytest (`pytest -v`):** **`5 passed, 6 warnings in 17.33s`** (`0` failed, `0` skipped).
+- **Pytest (`pytest -v`):** **`5 passed, 6 warnings in 14.81s`** (`0` failed, `0` skipped).
   - `tests/test_ml_pipelines.py` — 4 passed
   - `tests/test_ml_scaffold.py` — 1 passed
   - *(Warnings: expected `sklearn` constant-feature divide-by-zero notices on tiny synthetic unit test fixture.)*
@@ -59,8 +59,8 @@ Only tests actually executed in this repository are marked passing. Live externa
 
 ## 4. Frontend Unit/Component Tests, Playwright E2E & Build (`frontend/`)
 
-- **Vitest (`npm test` / `vitest run`):** **`9 passed (9)`** test files, **`35 passed (35)`** tests (`17.48s`, `0` failed, `0` skipped; includes `tests/realtime-and-demo-dataset.test.tsx`, `tests/onboarding-and-rbac.test.tsx`, `tests/connectivity-and-demo-banner.test.tsx`; `e2e/**` and `tests/e2e/**` excluded). *(Note: sandboxed run emits a transient `EPERM: operation not permitted, open 'C:\Users\Dell\package.json'` lookup notice before all 35 tests pass.)*
-- **Playwright (`npx playwright test --workers=2 --reporter=list,html`):** **`6 passed (23.6s)`** in Chromium (`homepage.spec.ts` 2/2, `incidents.spec.ts` 3/3, `realtime-and-settings.spec.ts` 1/1 confirming zero Realtime console errors, zero `Unable to Render Module`, `/dashboard/incidents` `Live Only` -> 0 / `Synthetic Demo` -> 3 filtering, and `/dashboard` route unmount/remount).
+- **Vitest (`npm test` / `vitest run`):** **`9 passed (9)`** test files, **`35 passed (35)`** tests (`42.53s`, `0` failed, `0` skipped; includes `tests/realtime-and-demo-dataset.test.tsx`, `tests/onboarding-and-rbac.test.tsx`, `tests/connectivity-and-demo-banner.test.tsx`; `e2e/**` and `tests/e2e/**` excluded). *(Note: sandboxed run emits a transient `EPERM: operation not permitted, open 'C:\Users\Dell\package.json'` lookup notice before all 35 tests pass.)*
+- **Playwright (`npx playwright test --workers=2 --reporter=list,html`):** **`7 passed (1.1m)`** in Chromium (`homepage.spec.ts` 2/2, `incidents.spec.ts` 3/3, `realtime-and-settings.spec.ts` 1/1, and `all-routes-audit.spec.ts` 1/1 verifying all **26** public & dashboard routes render with zero console errors, zero page errors, zero `Unable to Render Module` banners, and HTTP `< 400`).
 - **Prettier (`npm run format:check`):** Passed (`All matched files use Prettier code style!`).
 - **ESLint (`npm run lint`):** Passed (`exit 0`).
 - **TypeScript (`npx tsc --noEmit`):** Passed (`exit 0`).

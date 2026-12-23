@@ -378,7 +378,7 @@ def _call_gemini(
 ) -> Tuple[str | None, str | None]:
     """Call Google Gemini API server-side via header auth (key never placed in URL)."""
     api_key = (settings.GEMINI_API_KEY or "").strip()
-    model = settings.GEMINI_MODEL.strip() or "gemini-2.5-flash"
+    model = settings.GEMINI_MODEL.strip() or "gemini-3.5-flash-lite"
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     system_instruction = (

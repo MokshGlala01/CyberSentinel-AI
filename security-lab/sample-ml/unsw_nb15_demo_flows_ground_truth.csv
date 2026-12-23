@@ -1,0 +1,13 @@
+label,attack_cat,proto,service,state,dur,spkts,dpkts
+0,Normal,tcp,http,FIN,0.815378,10,8
+0,Normal,tcp,-,CON,0.201635,6,2
+0,Normal,udp,-,INT,1.1e-05,2,0
+0,Normal,tcp,ftp,FIN,1.465845,12,12
+0,Normal,tcp,-,FIN,4.029813,122,126
+0,Normal,tcp,-,CON,0.553563,6,2
+1,Backdoor,tcp,http,FIN,0.630359,10,6
+1,Fuzzers,srp,-,INT,4e-06,2,0
+1,Generic,tcp,-,FIN,13.714951,8,6
+1,Exploits,tcp,ftp-data,FIN,0.481279,8,10
+1,Generic,udp,dns,INT,8e-06,2,0
+1,Generic,udp,dns,INT,8e-06,2,0

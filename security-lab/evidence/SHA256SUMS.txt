@@ -1,0 +1,5 @@
+# CyberSentinel AI — Synthetic Forensic Evidence SHA-256 Checksums
+bda58a740d6cc0a1423a1f4832aac14f0ab4250ae5e0ee5bd5135d0785c5f70a  evidence/forensic_demo_auth_dump.log  (872 bytes)
+91b2b5fc917b63bd8e73ab1ed72c4e251a0cee4890ec75cfa8d363a5b1474ef8  evidence/forensic_demo_auth_dump_tampered.log  (882 bytes)
+3c4d96f463c8d4aa072a94e9a13f1ff1dc988febd41efc83e3a998e7a0dc5c4f  test-evidence.txt  (49 bytes)
+a270da2e63031a5849cc00814c7228575c63acf8254612fa4833157e82da8447  modified-evidence.txt  (72 bytes)

@@ -76,7 +76,7 @@ class Settings(BaseSettings):
 
     # Generative AI SOC Assistant (Phase 10 - server-side only)
     GEMINI_API_KEY: str | None = None
-    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     AI_RATE_LIMIT_PER_MINUTE: int = 20
 
     # n8n SOAR Automation & Optional Notification Channels (Phase 10)

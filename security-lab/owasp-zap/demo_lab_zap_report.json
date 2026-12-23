@@ -1,0 +1,65 @@
+{
+  "@version": "2.15.0",
+  "@generated": "Wed, 23 Dec 2026 10:00:00 GMT",
+  "site": [
+    {
+      "@name": "http://192.0.2.10:8080",
+      "@host": "192.0.2.10",
+      "@port": "8080",
+      "@ssl": "false",
+      "alerts": [
+        {
+          "pluginid": "10038",
+          "alertRef": "10038",
+          "name": "Content Security Policy (CSP) Header Not Set",
+          "riskcode": "2",
+          "confidence": "3",
+          "riskdesc": "Medium (High)",
+          "desc": "Synthetic lab report: CSP header is missing on the authorized mock lab web endpoint.",
+          "solution": "Configure a restrictive Content-Security-Policy HTTP response header.",
+          "cweid": "693",
+          "instances": [
+            {
+              "uri": "http://192.0.2.10:8080/login",
+              "method": "GET"
+            }
+          ]
+        },
+        {
+          "pluginid": "10021",
+          "alertRef": "10021",
+          "name": "X-Content-Type-Options Header Missing",
+          "riskcode": "1",
+          "confidence": "2",
+          "riskdesc": "Low (Medium)",
+          "desc": "Synthetic lab report: X-Content-Type-Options header not set to nosniff.",
+          "solution": "Set X-Content-Type-Options: nosniff on all responses.",
+          "cweid": "693",
+          "instances": [
+            {
+              "uri": "http://192.0.2.10:8080/",
+              "method": "GET"
+            }
+          ]
+        },
+        {
+          "pluginid": "10054",
+          "alertRef": "10054",
+          "name": "Cookie without SameSite Attribute",
+          "riskcode": "2",
+          "confidence": "2",
+          "riskdesc": "Medium (Medium)",
+          "desc": "Synthetic lab report: Session cookie missing SameSite attribute.",
+          "solution": "Add SameSite=Lax or SameSite=Strict and Secure attributes to session cookies.",
+          "cweid": "1275",
+          "instances": [
+            {
+              "uri": "http://192.0.2.10:8080/api/session",
+              "method": "POST"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

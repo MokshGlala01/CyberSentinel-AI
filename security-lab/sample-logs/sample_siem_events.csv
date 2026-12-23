@@ -1,0 +1,11 @@
+timestamp,source,hostname,source_ip,destination_ip,protocol,event_category,event_type,severity,rule_id,description
+2026-12-23T09:10:00Z,linux_auth,demo-ubuntu-01,198.51.100.44,192.0.2.10,SSH,authentication,login_failed,high,DEMO-CSV-001,Failed SSH login attempt for admin (synthetic demo)
+2026-12-23T09:10:15Z,linux_auth,demo-ubuntu-01,198.51.100.44,192.0.2.10,SSH,authentication,login_failed,high,DEMO-CSV-002,Repeated SSH login failure for admin (synthetic demo)
+2026-12-23T09:10:30Z,linux_auth,demo-ubuntu-01,198.51.100.44,192.0.2.10,SSH,authentication,login_failed,critical,DEMO-CSV-003,Threshold reached: brute-force pattern detected (synthetic demo)
+2026-12-23T09:12:00Z,wazuh,demo-ubuntu-01,192.0.2.10,192.0.2.10,HOST,file_integrity,file_modified,high,DEMO-CSV-550,Integrity checksum changed on /etc/ssh/sshd_config (synthetic demo)
+2026-12-23T09:14:22Z,snort,demo-sensor-01,203.0.113.77,192.0.2.20,TCP,network_intrusion,port_scan,medium,SID-2100498,Synthetic TCP SYN port scan pattern observed
+2026-12-23T09:15:10Z,windows_event,demo-win-02,198.51.100.91,192.0.2.30,KERBEROS,authentication,login_failed,medium,WinEvent-4625,Synthetic Windows failed logon (Event ID 4625)
+2026-12-23T09:16:04Z,linux_auth,demo-web-01,192.0.2.5,192.0.2.15,HTTPS,authentication,login_success,low,DEMO-CSV-007,Authorized operator sign-in (synthetic demo)
+2026-12-23T09:17:40Z,snort,demo-sensor-01,203.0.113.19,192.0.2.25,HTTP,web_attack,sql_injection_probe,high,SID-2019401,Synthetic blocked SQLi string in query parameter
+2026-12-23T09:18:55Z,wazuh,demo-db-01,192.0.2.25,192.0.2.25,HOST,policy_monitoring,audit_rule_change,medium,DEMO-CSV-591,Synthetic audit policy drift detected
+2026-12-23T09:20:00Z,linux_auth,demo-bastion-01,192.0.2.8,192.0.2.10,SSH,authentication,login_success,info,DEMO-CSV-010,Scheduled maintenance SSH session (synthetic demo)

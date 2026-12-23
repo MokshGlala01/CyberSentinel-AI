@@ -1,0 +1,2 @@
+timestamp,source,hostname,rule_id,description
+2026-12-23T10:00:00Z,wazuh,demo-ubuntu-01,550,Integrity checksum changed

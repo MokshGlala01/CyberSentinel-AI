@@ -1,0 +1,50 @@
+[
+  {
+    "EventID": 4625,
+    "EventRecordID": "WIN-DEMO-1001",
+    "Level": "2",
+    "Channel": "Security",
+    "Computer": "demo-win-dc01.demo.local",
+    "IpAddress": "198.51.100.91",
+    "DestAddress": "192.0.2.30",
+    "Protocol": "KERBEROS",
+    "TimeCreated": "2026-12-23T09:22:01Z",
+    "Message": "Synthetic Demo: An account failed to log on (invalid password attempt)."
+  },
+  {
+    "EventID": 4625,
+    "EventRecordID": "WIN-DEMO-1002",
+    "Level": "2",
+    "Channel": "Security",
+    "Computer": "demo-win-dc01.demo.local",
+    "IpAddress": "198.51.100.91",
+    "DestAddress": "192.0.2.30",
+    "Protocol": "KERBEROS",
+    "TimeCreated": "2026-12-23T09:22:14Z",
+    "Message": "Synthetic Demo: Repeated account logon failure from TEST-NET-2 host."
+  },
+  {
+    "EventID": 4720,
+    "EventRecordID": "WIN-DEMO-1003",
+    "Level": "3",
+    "Channel": "Security",
+    "Computer": "demo-win-dc01.demo.local",
+    "IpAddress": "192.0.2.30",
+    "DestAddress": "192.0.2.30",
+    "Protocol": "HOST",
+    "TimeCreated": "2026-12-23T09:23:05Z",
+    "Message": "Synthetic Demo: A temporary lab user account was created (demo_auditor)."
+  },
+  {
+    "EventID": 4624,
+    "EventRecordID": "WIN-DEMO-1004",
+    "Level": "4",
+    "Channel": "Security",
+    "Computer": "demo-win-ws01.demo.local",
+    "IpAddress": "192.0.2.15",
+    "DestAddress": "192.0.2.35",
+    "Protocol": "NTLM",
+    "TimeCreated": "2026-12-23T09:24:10Z",
+    "Message": "Synthetic Demo: An account was successfully logged on."
+  }
+]

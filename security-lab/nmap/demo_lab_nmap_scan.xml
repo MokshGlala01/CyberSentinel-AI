@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" args="nmap -sV -p 22,80,443,8080 192.0.2.10" start="1797990000" version="7.95">
+  <host starttime="1797990001" endtime="1797990018">
+    <status state="up" reason="syn-ack"/>
+    <address addr="192.0.2.10" addrtype="ipv4"/>
+    <hostnames>
+      <hostname name="test-ubuntu.demo.local" type="PTR"/>
+    </hostnames>
+    <ports>
+      <port protocol="tcp" portid="22">
+        <state state="open" reason="syn-ack"/>
+        <service name="ssh" product="OpenSSH" version="8.9p1 Ubuntu"/>
+      </port>
+      <port protocol="tcp" portid="80">
+        <state state="open" reason="syn-ack"/>
+        <service name="http" product="nginx" version="1.18.0"/>
+      </port>
+      <port protocol="tcp" portid="443">
+        <state state="open" reason="syn-ack"/>
+        <service name="https" product="nginx" version="1.18.0"/>
+      </port>
+      <port protocol="tcp" portid="8080">
+        <state state="open" reason="syn-ack"/>
+        <service name="http-proxy" product="Werkzeug httpd" version="2.3.7"/>
+      </port>
+    </ports>
+  </host>
+  <runstats>
+    <finished time="1797990018" summary="Nmap done at synthetic lab run; 1 IP address (1 host up)"/>
+  </runstats>
+</nmaprun>
