@@ -4,7 +4,7 @@ import logging
 import re
 from dataclasses import dataclass
 from typing import Generator, Tuple
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
 
 from fastapi import HTTPException, status
 from sqlalchemy import create_engine, inspect, text
@@ -22,7 +22,7 @@ REQUIRED_CORE_TABLES: Tuple[str, ...] = (
     "incidents",
 )
 
-_CREDENTIAL_URI_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^:@/\s]+):([^@/\s]+)@")
+_CREDENTIAL_URI_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^:@/\s]+):([^/\s]+)@")
 _KEY_SECRET_RE = re.compile(r"(password\s*=\s*)([^\s;]+)", re.IGNORECASE)
 
 
@@ -55,6 +55,30 @@ def _is_supabase_host(hostname: str | None) -> bool:
     return lower.endswith(".supabase.co") or lower.endswith(".supabase.com")
 
 
+def _encode_userinfo_if_needed(raw_url: str) -> str:
+    """Safely percent-encode unencoded special characters (e.g. @, #) in DB passwords."""
+    if "://" not in raw_url:
+        return raw_url
+    scheme, remainder = raw_url.split("://", 1)
+    last_at = remainder.rfind("@")
+    if last_at == -1:
+        return raw_url
+    # Locate the path delimiter after the host portion so literal / in passwords stay intact
+    slash_idx = remainder.find("/", last_at)
+    if slash_idx == -1:
+        authority, tail = remainder, ""
+    else:
+        authority, tail = remainder[:slash_idx], remainder[slash_idx:]
+
+    userinfo, hostport = authority.rsplit("@", 1)
+    if ":" not in userinfo:
+        return raw_url
+    username, password = userinfo.split(":", 1)
+    encoded_user = quote(unquote(username), safe=".-_~")
+    encoded_pass = quote(unquote(password), safe="")
+    return f"{scheme}://{encoded_user}:{encoded_pass}@{hostport}{tail}"
+
+
 def normalize_database_url(database_url: str | None) -> str | None:
     """Normalize PostgreSQL URIs to psycopg v3 and enforce TLS for Supabase hosts."""
     if not database_url:
@@ -63,6 +87,7 @@ def normalize_database_url(database_url: str | None) -> str | None:
     if not cleaned:
         return None
 
+    cleaned = _encode_userinfo_if_needed(cleaned)
     parsed = urlsplit(cleaned)
     scheme = parsed.scheme.lower()
     if scheme in {

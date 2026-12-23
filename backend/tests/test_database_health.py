@@ -182,3 +182,48 @@ def test_sqlalchemy_exception_handler_redacts_secrets_in_logs(caplog) -> None:
     }
     assert "TopSecretPw" not in caplog.text
     assert "***:***" in caplog.text
+
+
+def test_normalize_database_url_handles_special_chars_without_double_encoding() -> None:
+    """Encode raw @ and # in passwords once without double-encoding %40/%23."""
+    raw = (
+        "postgresql://postgres.proj:p@ss#word"
+        "@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
+    )
+    norm = normalize_database_url(raw)
+    assert norm == (
+        "postgresql+psycopg://postgres.proj:p%40ss%23word"
+        "@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    )
+    assert "p@ss#word" not in describe_database_target(raw)
+    assert "aws-0-ap-south-1.pooler.supabase.com:5432/postgres" in describe_database_target(
+        raw
+    )
+
+    already_encoded = (
+        "postgresql://postgres.proj:p%40ss%23word"
+        "@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
+    )
+    assert normalize_database_url(already_encoded) == norm
+
+    redacted = redact_db_secrets(f"error connecting to {raw}")
+    assert "p@ss#word" not in redacted
+    assert "***:***" in redacted
+
+
+def test_production_env_vars_override_development_defaults(monkeypatch) -> None:
+    """Ensure OS environment variables override development defaults and .env values."""
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("DEBUG", "false")
+    monkeypatch.setenv(
+        "CORS_ORIGINS", "https://cyber-sentinel-ai-phi.vercel.app/"
+    )
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql://postgres.proj:pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres",
+    )
+    settings = Settings(_env_file=None)
+    assert settings.ENVIRONMENT == "production"
+    assert settings.DEBUG is False
+    assert settings.CORS_ORIGINS == ["https://cyber-sentinel-ai-phi.vercel.app"]
+    assert normalize_database_url(settings.DATABASE_URL) is not None
