@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 
 from app.core.config import Settings
-from app.db.session import check_database_health
+from app.db.session import check_database_readiness
 from app.schemas.health import HealthChecks, HealthResponse
 
 _PROCESS_START_TIME = time.monotonic()
@@ -13,8 +13,12 @@ _PROCESS_START_TIME = time.monotonic()
 
 def build_health_report(settings: Settings) -> HealthResponse:
     """Assemble live runtime and dependency readiness diagnostics."""
-    db_status = check_database_health()
-    overall_status = "degraded" if db_status == "unreachable" else "healthy"
+    readiness = check_database_readiness()
+    overall_status = (
+        "degraded"
+        if readiness.database == "unreachable" or readiness.schema_status == "incomplete"
+        else "healthy"
+    )
     supabase_configured = bool(
         settings.SUPABASE_URL and settings.effective_supabase_secret_key
     )
@@ -30,7 +34,9 @@ def build_health_report(settings: Settings) -> HealthResponse:
         python_version=platform.python_version(),
         checks=HealthChecks(
             api="ok",
-            database=db_status,
+            database=readiness.database,
+            database_detail=readiness.detail,
+            schema_status=readiness.schema_status,
         ),
         planned_modules={
             "supabase_auth": "configured" if supabase_configured else "not_configured",

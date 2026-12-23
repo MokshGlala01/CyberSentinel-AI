@@ -13,6 +13,18 @@ class HealthChecks(BaseModel):
         ...,
         description="Database connectivity state (connected, not_configured, or unreachable).",
     )
+    database_detail: str = Field(
+        default="ok",
+        description=(
+            "Safe non-secret database diagnostic code (ok, unconfigured, ipv6_unreachable, "
+            "dns_error, auth_failed, ssl_required, timeout, connection_refused, "
+            "missing_schema, invalid_url, or unreachable)."
+        ),
+    )
+    schema_status: str = Field(
+        default="unknown",
+        description="Core schema table status (ready, incomplete, or unknown).",
+    )
 
 
 class HealthResponse(BaseModel):

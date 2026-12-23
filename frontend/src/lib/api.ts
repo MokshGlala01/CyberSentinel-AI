@@ -1,6 +1,8 @@
 export interface HealthChecks {
   api: "ok";
   database: string;
+  database_detail?: string;
+  schema_status?: string;
 }
 
 export interface BackendHealthPayload {

@@ -7,6 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.db.session import classify_db_error, redact_db_secrets
+
 logger = logging.getLogger("cybersentinel.errors")
 
 
@@ -51,7 +53,19 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def sqlalchemy_exception_handler(
         request: Request, exc: SQLAlchemyError
     ) -> JSONResponse:
-        logger.exception("Database error on %s %s: %s", request.method, request.url.path, exc)
+        orig = getattr(exc, "orig", None)
+        sqlstate = getattr(orig, "sqlstate", None) or getattr(orig, "pgcode", None)
+        error_code = classify_db_error(exc)
+        safe_detail = redact_db_secrets(str(orig or exc))
+        logger.error(
+            "Database error on %s %s [code=%s sqlstate=%s class=%s]: %s",
+            request.method,
+            request.url.path,
+            error_code,
+            sqlstate or "none",
+            type(exc).__name__,
+            safe_detail,
+        )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={

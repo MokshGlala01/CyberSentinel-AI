@@ -99,11 +99,14 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
         );
       } else if (
         result.data?.status === "degraded" ||
-        result.data?.checks.database === "unreachable"
+        result.data?.checks.database === "unreachable" ||
+        result.data?.checks.schema_status === "incomplete"
       ) {
         setApiStatus("degraded");
+        const detail = result.data?.checks.database_detail;
+        const schema = result.data?.checks.schema_status;
         setApiTitle(
-          `API reachable at ${result.endpointUrl}, database status: ${result.data?.checks.database ?? "degraded"}`
+          `API reachable at ${result.endpointUrl}, database: ${result.data?.checks.database ?? "degraded"}${detail ? ` (${detail})` : ""}${schema && schema !== "unknown" ? `, schema: ${schema}` : ""}`
         );
       } else {
         setApiStatus("online");

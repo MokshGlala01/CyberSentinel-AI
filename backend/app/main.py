@@ -13,7 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
-from app.db.session import check_database_health
+from app.db.session import check_database_readiness, describe_database_target
 
 _startup_logger = logging.getLogger("cybersentinel.startup")
 
@@ -70,14 +70,24 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     supabase_configured = bool(
         settings.SUPABASE_URL and settings.effective_supabase_secret_key
     )
+    readiness = check_database_readiness()
     _startup_logger.info(
-        "Startup diagnostics: env=%s prefix=%s cors_origins=%s supabase_configured=%s database=%s",
+        "Startup diagnostics: env=%s prefix=%s cors_origins=%s supabase_configured=%s "
+        "db_target=%s database=%s db_detail=%s schema=%s",
         settings.ENVIRONMENT,
         settings.API_V1_PREFIX,
         settings.CORS_ORIGINS,
         supabase_configured,
-        check_database_health(),
+        describe_database_target(settings.DATABASE_URL),
+        readiness.database,
+        readiness.detail,
+        readiness.schema_status,
     )
+    if readiness.missing_tables:
+        _startup_logger.warning(
+            "Missing required database tables: %s",
+            ", ".join(readiness.missing_tables),
+        )
     yield
 
 
