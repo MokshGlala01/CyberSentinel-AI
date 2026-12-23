@@ -75,6 +75,7 @@ import { useRealtimeSoc } from "@/hooks/use-realtime-soc";
 import {
   fetchDashboardMetricsApi,
   fetchEventDetailApi,
+  seedFullDemoDatasetApi,
   type DashboardMetricsPayload,
   type DatasetMode,
   type NormalizedSecurityEvent,
@@ -104,7 +105,7 @@ function toSeverityLevel(sev: string): SeverityLevel {
 }
 
 export function SocOverviewClient() {
-  const { accessToken, activeOrgId, isDemoMode } = useAuth();
+  const { accessToken, activeOrgId, activeRole, isDemoMode } = useAuth();
   const realtime = useRealtimeSoc();
   const [datasetMode, setDatasetMode] = useState<DatasetMode>("live");
   const [metrics, setMetrics] = useState<DashboardMetricsPayload>(() =>
@@ -112,6 +113,7 @@ export function SocOverviewClient() {
   );
   const [isApiBacked, setIsApiBacked] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [seedingDemo, setSeedingDemo] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<SecurityEventDetail | null>(null);
 
@@ -183,6 +185,22 @@ export function SocOverviewClient() {
         },
       }
     );
+  };
+
+  const handleLoadFullDemoDataset = async () => {
+    if (!accessToken || !activeOrgId) return;
+    setSeedingDemo(true);
+    const res = await seedFullDemoDatasetApi(accessToken, activeOrgId);
+    setSeedingDemo(false);
+    if (!res.ok || !res.data) {
+      toast.error("Failed to load demo dataset", { description: res.error });
+      return;
+    }
+    toast.success("Loaded isolated synthetic demo dataset", {
+      description: "Switching SOC Overview to Synthetic dataset mode.",
+    });
+    setDatasetMode("synthetic");
+    await loadDashboard("synthetic", false);
   };
 
   const filteredEvents = metrics.recent_security_activity.filter((evt) => {
@@ -294,6 +312,23 @@ export function SocOverviewClient() {
         </div>
       </div>
 
+      {/* Non-crashing Supabase Realtime Warning */}
+      {realtime.status === "error" && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-xs text-amber-400"
+        >
+          <span>
+            <strong>Realtime Stream Standby:</strong>{" "}
+            {realtime.errorMessage ??
+              "Live push updates are temporarily unavailable; REST API metrics remain active."}
+          </span>
+          <Button size="xs" variant="outline" onClick={() => realtime.reconnect()}>
+            Reconnect Stream
+          </Button>
+        </div>
+      )}
+
       {/* Monitoring Honesty Indicator */}
       <div
         role="status"
@@ -319,9 +354,48 @@ export function SocOverviewClient() {
         >
           {metrics.is_realtime_monitoring && isApiBacked
             ? "Live Monitoring"
-            : "Non-Real-Time Dataset"}
+            : metrics.dataset_mode === "synthetic"
+              ? "Synthetic Demo · RFC 5737"
+              : "Non-Real-Time Dataset"}
         </Badge>
       </div>
+
+      {/* Empty Live Workspace Guidance */}
+      {isApiBacked &&
+        datasetMode === "live" &&
+        metrics.total_events === 0 &&
+        metrics.active_incidents === 0 && (
+          <div className="flex flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5 sm:items-center">
+              <Database className="mt-0.5 size-4 shrink-0 text-amber-500 sm:mt-0" />
+              <span>
+                <strong>Live Workspace Empty:</strong> No live sensor telemetry has been
+                ingested for this organization yet. Load the isolated synthetic dataset to
+                explore charts, incidents, forensics, and reports without mixing live
+                data.
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {activeRole === "administrator" && (
+                <Button
+                  size="xs"
+                  disabled={seedingDemo}
+                  onClick={() => void handleLoadFullDemoDataset()}
+                  className="bg-[#00D9FF] font-semibold text-[#070B14] hover:bg-[#00D9FF]/90"
+                >
+                  {seedingDemo ? "Loading..." : "Load Demo Dataset"}
+                </Button>
+              )}
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={() => setDatasetMode("synthetic")}
+              >
+                View Synthetic
+              </Button>
+            </div>
+          </div>
+        )}
 
       {/* 6 KPI Cards */}
       <section

@@ -162,7 +162,105 @@ export interface AssetRecord {
   authorized_at?: string | null;
   target_url?: string | null;
   authorization_notes?: string | null;
+  is_synthetic?: boolean;
   created_at: string;
+}
+
+export interface DemoDatasetStatusPayload {
+  organization_id: string;
+  has_synthetic_data: boolean;
+  synthetic_total: number;
+  live_total: number;
+  synthetic_counts: Record<string, number>;
+  live_counts: Record<string, number>;
+  reserved_ip_ranges: string[];
+}
+
+export async function fetchDemoDatasetStatusApi(
+  accessToken: string,
+  organizationId?: string | null
+): Promise<{ ok: boolean; data?: DemoDatasetStatusPayload; error?: string }> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/demo-dataset/status`, {
+      method: "GET",
+      headers: buildAuthHeaders(accessToken, organizationId),
+      cache: "no-store",
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return { ok: true, data: (await res.json()) as DemoDatasetStatusPayload };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
+export async function seedFullDemoDatasetApi(
+  accessToken: string,
+  organizationId?: string | null
+): Promise<{
+  ok: boolean;
+  data?: {
+    inserted_counts: Record<string, number>;
+    status: DemoDatasetStatusPayload;
+  };
+  error?: string;
+}> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/demo-dataset/seed`, {
+      method: "POST",
+      headers: buildAuthHeaders(accessToken, organizationId),
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return {
+      ok: true,
+      data: (await res.json()) as {
+        inserted_counts: Record<string, number>;
+        status: DemoDatasetStatusPayload;
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
+}
+
+export async function resetFullDemoDatasetApi(
+  accessToken: string,
+  organizationId?: string | null
+): Promise<{
+  ok: boolean;
+  data?: {
+    removed_counts: Record<string, number>;
+    immutable_audit_logs_preserved: boolean;
+    status: DemoDatasetStatusPayload;
+  };
+  error?: string;
+}> {
+  try {
+    const res = await fetch(`${getApiV1Url()}/demo-dataset/reset`, {
+      method: "POST",
+      headers: buildAuthHeaders(accessToken, organizationId),
+      body: JSON.stringify({ confirm: true }),
+    });
+    if (!res.ok) return { ok: false, error: await parseErrorDetail(res) };
+    return {
+      ok: true,
+      data: (await res.json()) as {
+        removed_counts: Record<string, number>;
+        immutable_audit_logs_preserved: boolean;
+        status: DemoDatasetStatusPayload;
+      },
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Backend request failed",
+    };
+  }
 }
 
 export interface AgentRecord {
@@ -778,10 +876,14 @@ export async function exportEventsCsvApi(
 
 export async function fetchAssetsApi(
   accessToken: string,
-  organizationId?: string | null
+  organizationId?: string | null,
+  isSynthetic?: boolean
 ): Promise<{ ok: boolean; data?: AssetRecord[]; error?: string }> {
   try {
-    const res = await fetch(`${getApiV1Url()}/assets`, {
+    const sp = new URLSearchParams();
+    if (typeof isSynthetic === "boolean") sp.set("is_synthetic", String(isSynthetic));
+    const qs = sp.toString();
+    const res = await fetch(`${getApiV1Url()}/assets${qs ? `?${qs}` : ""}`, {
       method: "GET",
       headers: buildAuthHeaders(accessToken, organizationId),
       cache: "no-store",
@@ -1300,13 +1402,16 @@ export function fetchIncidentMetricsApi(
 
 export function fetchIncidentsApi(
   accessToken: string,
-  params: { q?: string; severity?: string; status?: string } = {},
+  params: { q?: string; severity?: string; status?: string; is_synthetic?: boolean } = {},
   organizationId?: string | null
 ) {
   const sp = new URLSearchParams();
   if (params.q) sp.set("q", params.q);
   if (params.severity && params.severity !== "all") sp.set("severity", params.severity);
   if (params.status && params.status !== "all") sp.set("status", params.status);
+  if (typeof params.is_synthetic === "boolean") {
+    sp.set("is_synthetic", String(params.is_synthetic));
+  }
   const qs = sp.toString();
   return apiJsonRequest<IncidentRecord[]>(
     `${getApiV1Url()}/incidents${qs ? `?${qs}` : ""}`,

@@ -149,6 +149,7 @@ function IncidentsPageContent() {
   const [query, setQuery] = useState("");
   const [severityFilter, setSeverityFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [datasetFilter, setDatasetFilter] = useState<"all" | "live" | "synthetic">("all");
 
   // Manual Incident Creation modal state
   const [createOpen, setCreateOpen] = useState(false);
@@ -216,6 +217,8 @@ function IncidentsPageContent() {
 
     setLoading(true);
     setApiError(null);
+    const isSyntheticParam =
+      datasetFilter === "all" ? undefined : datasetFilter === "synthetic";
     const [incRes, metricsRes, alertsRes, membersRes, assetsRes] = await Promise.all([
       fetchIncidentsApi(
         accessToken,
@@ -223,6 +226,7 @@ function IncidentsPageContent() {
           q: query || undefined,
           severity: severityFilter,
           status: statusFilter,
+          is_synthetic: isSyntheticParam,
         },
         activeOrgId
       ),
@@ -256,6 +260,7 @@ function IncidentsPageContent() {
   }, [
     accessToken,
     activeOrgId,
+    datasetFilter,
     isLiveAuthenticated,
     query,
     severityFilter,
@@ -307,6 +312,8 @@ function IncidentsPageContent() {
   const displayedIncidents = useMemo(() => {
     if (isLiveAuthenticated) return incidents;
     return incidents.filter((inc) => {
+      if (datasetFilter === "live" && inc.is_synthetic) return false;
+      if (datasetFilter === "synthetic" && !inc.is_synthetic) return false;
       if (severityFilter !== "all" && inc.severity !== severityFilter) return false;
       if (statusFilter !== "all" && inc.status !== statusFilter) return false;
       if (query.trim()) {
@@ -321,13 +328,23 @@ function IncidentsPageContent() {
       }
       return true;
     });
-  }, [incidents, isLiveAuthenticated, query, severityFilter, statusFilter]);
+  }, [
+    datasetFilter,
+    incidents,
+    isLiveAuthenticated,
+    query,
+    severityFilter,
+    statusFilter,
+  ]);
+
+  const useServerMetrics = Boolean(metrics && datasetFilter === "all");
 
   const chartStatusData = useMemo(() => {
+    const source = isLiveAuthenticated ? incidents : displayedIncidents;
     return LIFECYCLE_STAGES.map((stage) => {
-      const count = metrics
-        ? (metrics.by_status[stage.key] ?? 0)
-        : incidents.filter((i) => i.status === stage.key).length;
+      const count = useServerMetrics
+        ? (metrics?.by_status[stage.key] ?? 0)
+        : source.filter((i) => i.status === stage.key).length;
       const shortStage =
         stage.key === "containment_proposed" ? "Containment" : stage.label;
       return {
@@ -337,9 +354,10 @@ function IncidentsPageContent() {
         fill: stage.color,
       };
     });
-  }, [incidents, metrics]);
+  }, [displayedIncidents, incidents, isLiveAuthenticated, metrics, useServerMetrics]);
 
   const severityChartData = useMemo(() => {
+    const source = isLiveAuthenticated ? incidents : displayedIncidents;
     const severities: Array<{ key: string; label: string; fill: string }> = [
       { key: "critical", label: "Critical", fill: "#EF4444" },
       { key: "high", label: "High", fill: "#F59E0B" },
@@ -348,32 +366,36 @@ function IncidentsPageContent() {
     ];
     return severities.map((s) => ({
       severity: s.label,
-      count: metrics
-        ? (metrics.by_severity[s.key] ?? 0)
-        : incidents.filter((i) => i.severity === s.key).length,
+      count: useServerMetrics
+        ? (metrics?.by_severity[s.key] ?? 0)
+        : source.filter((i) => i.severity === s.key).length,
       fill: s.fill,
     }));
-  }, [incidents, metrics]);
+  }, [displayedIncidents, incidents, isLiveAuthenticated, metrics, useServerMetrics]);
 
   const summaryCounts = useMemo(() => {
-    const active = incidents.filter(
+    const source = isLiveAuthenticated ? incidents : displayedIncidents;
+    const active = source.filter(
       (i) => !["resolved", "closed"].includes(i.status)
     ).length;
-    const containment = incidents.filter(
-      (i) => i.status === "containment_proposed"
-    ).length;
-    const resolved = incidents.filter((i) =>
+    const containment = source.filter((i) => i.status === "containment_proposed").length;
+    const resolved = source.filter((i) =>
       ["resolved", "closed"].includes(i.status)
     ).length;
     return {
-      total: metrics?.total ?? incidents.length,
+      total: useServerMetrics ? (metrics?.total ?? source.length) : source.length,
       active,
       containment,
       resolved,
-      simulatedContainments:
-        metrics?.simulated_containments_count ?? (isLiveAuthenticated ? 0 : 1),
+      simulatedContainments: useServerMetrics
+        ? (metrics?.simulated_containments_count ?? 0)
+        : isLiveAuthenticated
+          ? containment
+          : source.length > 0
+            ? Math.max(containment, 1)
+            : 0,
     };
-  }, [incidents, isLiveAuthenticated, metrics]);
+  }, [displayedIncidents, incidents, isLiveAuthenticated, metrics, useServerMetrics]);
 
   const toggleAlertSelection = (id: string) => {
     setSelectedAlertIds((prev) =>
@@ -781,6 +803,18 @@ function IncidentsPageContent() {
                   className="h-9 pl-8 text-xs"
                 />
               </div>
+              <select
+                aria-label="Filter incidents by dataset"
+                value={datasetFilter}
+                onChange={(e) =>
+                  setDatasetFilter(e.target.value as "all" | "live" | "synthetic")
+                }
+                className="border-input bg-background h-9 rounded-md border px-2.5 text-xs"
+              >
+                <option value="all">All Datasets</option>
+                <option value="live">Live Only</option>
+                <option value="synthetic">Synthetic Demo</option>
+              </select>
               <select
                 aria-label="Filter incidents by severity"
                 value={severityFilter}

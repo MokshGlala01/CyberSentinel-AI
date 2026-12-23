@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/auth-context";
+import { DemoDatasetPanel } from "@/components/dashboard/demo-dataset-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -183,43 +184,47 @@ export default function OrganizationOnboardingPage() {
 
   if (activeOrg) {
     return (
-      <Card className="glass-panel max-w-2xl">
-        <CardHeader>
-          <CardTitle className="font-heading flex items-center gap-2 text-lg">
-            <CheckCircle2 className="size-5 text-emerald-500" />
-            Organization Membership Active
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Your account ({displayEmail}) is authorized in{" "}
-            <strong>{activeOrg.organization_name}</strong> ({activeOrg.organization_slug}
-            ).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
-            <ShieldCheck className="size-4 text-emerald-500" />
-            <span>Verified server-side RBAC role:</span>
-            <Badge variant="success" className="font-mono text-[10px] uppercase">
-              {activeRole ?? "viewer"}
-            </Badge>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              asChild
-              size="sm"
-              className="bg-[#00D9FF] font-semibold text-[#070B14] hover:bg-[#00D9FF]/90"
-            >
-              <Link href="/dashboard/incidents">
-                Open Incidents
-                <ArrowRight className="size-3.5" />
-              </Link>
-            </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link href="/dashboard/users">Manage Members &amp; Invitations</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <Card className="glass-panel max-w-2xl">
+          <CardHeader>
+            <CardTitle className="font-heading flex items-center gap-2 text-lg">
+              <CheckCircle2 className="size-5 text-emerald-500" />
+              Organization Membership Active
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Your account ({displayEmail}) is authorized in{" "}
+              <strong>{activeOrg.organization_name}</strong> (
+              {activeOrg.organization_slug}
+              ).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
+              <ShieldCheck className="size-4 text-emerald-500" />
+              <span>Verified server-side RBAC role:</span>
+              <Badge variant="success" className="font-mono text-[10px] uppercase">
+                {activeRole ?? "viewer"}
+              </Badge>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                asChild
+                size="sm"
+                className="bg-[#00D9FF] font-semibold text-[#070B14] hover:bg-[#00D9FF]/90"
+              >
+                <Link href="/dashboard/incidents">
+                  Open Incidents
+                  <ArrowRight className="size-3.5" />
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/dashboard/users">Manage Members &amp; Invitations</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+        <DemoDatasetPanel />
+      </div>
     );
   }
 

@@ -5,6 +5,7 @@ import { Save, Settings, ShieldCheck, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/auth-context";
+import { DemoDatasetPanel } from "@/components/dashboard/demo-dataset-panel";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -194,6 +195,8 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <DemoDatasetPanel />
     </div>
   );
 }

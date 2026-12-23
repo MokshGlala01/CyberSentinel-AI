@@ -16,25 +16,24 @@ class SocRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def list_assets(self, organization_id: UUID) -> List[Asset]:
-        return list(
-            self.db.scalars(
-                select(Asset)
-                .where(Asset.organization_id == organization_id)
-                .order_by(Asset.created_at.desc())
-            ).all()
-        )
+    def list_assets(
+        self, organization_id: UUID, is_synthetic: bool | None = None
+    ) -> List[Asset]:
+        stmt = select(Asset).where(Asset.organization_id == organization_id)
+        if is_synthetic is not None:
+            stmt = stmt.where(Asset.is_synthetic.is_(is_synthetic))
+        return list(self.db.scalars(stmt.order_by(Asset.created_at.desc())).all())
 
-    def count_active_assets(self, organization_id: UUID) -> int:
-        return int(
-            self.db.scalar(
-                select(func.count(Asset.id)).where(
-                    Asset.organization_id == organization_id,
-                    Asset.status != "decommissioned",
-                )
-            )
-            or 0
+    def count_active_assets(
+        self, organization_id: UUID, is_synthetic: bool | None = None
+    ) -> int:
+        stmt = select(func.count(Asset.id)).where(
+            Asset.organization_id == organization_id,
+            Asset.status != "decommissioned",
         )
+        if is_synthetic is not None:
+            stmt = stmt.where(Asset.is_synthetic.is_(is_synthetic))
+        return int(self.db.scalar(stmt) or 0)
 
     def list_agents(self, organization_id: UUID) -> List[Agent]:
         return list(
@@ -55,25 +54,28 @@ class SocRepository:
             )
         )
 
-    def count_critical_open_alerts(self, organization_id: UUID) -> int:
-        return int(
-            self.db.scalar(
-                select(func.count(Alert.id)).where(
-                    Alert.organization_id == organization_id,
-                    Alert.severity == "critical",
-                    Alert.is_false_positive.is_(False),
-                    Alert.status.in_(["new", "triaged", "escalated"]),
-                )
-            )
-            or 0
+    def count_critical_open_alerts(
+        self, organization_id: UUID, is_synthetic: bool | None = None
+    ) -> int:
+        stmt = select(func.count(Alert.id)).where(
+            Alert.organization_id == organization_id,
+            Alert.severity == "critical",
+            Alert.is_false_positive.is_(False),
+            Alert.status.in_(["new", "triaged", "escalated"]),
         )
+        if is_synthetic is not None:
+            stmt = stmt.where(Alert.is_synthetic.is_(is_synthetic))
+        return int(self.db.scalar(stmt) or 0)
 
-    def count_incidents_by_status(self, organization_id: UUID) -> dict[str, int]:
-        rows = self.db.execute(
-            select(Incident.status, func.count(Incident.id))
-            .where(Incident.organization_id == organization_id)
-            .group_by(Incident.status)
-        ).all()
+    def count_incidents_by_status(
+        self, organization_id: UUID, is_synthetic: bool | None = None
+    ) -> dict[str, int]:
+        stmt = select(Incident.status, func.count(Incident.id)).where(
+            Incident.organization_id == organization_id
+        )
+        if is_synthetic is not None:
+            stmt = stmt.where(Incident.is_synthetic.is_(is_synthetic))
+        rows = self.db.execute(stmt.group_by(Incident.status)).all()
         counts = {
             "new": 0,
             "triaged": 0,

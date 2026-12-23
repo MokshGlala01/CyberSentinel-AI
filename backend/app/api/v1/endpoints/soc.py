@@ -80,15 +80,15 @@ router = APIRouter(tags=["SOC Operations"])
 
 @router.get("/assets", response_model=List[AssetOut])
 def list_assets(
+    is_synthetic: bool | None = Query(default=None),
     ctx: OrgContext = Depends(get_org_context),
     db: Session = Depends(require_db),
 ) -> List[AssetOut]:
     """Read monitored assets for the caller's active organization."""
-    rows = db.scalars(
-        select(Asset)
-        .where(Asset.organization_id == ctx.organization.id)
-        .order_by(Asset.created_at.desc())
-    ).all()
+    stmt = select(Asset).where(Asset.organization_id == ctx.organization.id)
+    if is_synthetic is not None:
+        stmt = stmt.where(Asset.is_synthetic.is_(is_synthetic))
+    rows = db.scalars(stmt.order_by(Asset.created_at.desc())).all()
     return [
         AssetOut(
             id=row.id,
@@ -104,6 +104,7 @@ def list_assets(
             authorized_at=row.authorized_at,
             target_url=row.target_url,
             authorization_notes=row.authorization_notes,
+            is_synthetic=row.is_synthetic,
             created_at=row.created_at,
         )
         for row in rows
@@ -527,11 +528,14 @@ def list_incidents(
     q: str | None = Query(default=None, max_length=200),
     severity: str | None = Query(default=None),
     inc_status: str | None = Query(default=None, alias="status"),
+    is_synthetic: bool | None = Query(default=None),
     ctx: OrgContext = Depends(get_org_context),
     db: Session = Depends(require_db),
 ) -> List[IncidentOut]:
     """Read searchable/filterable incident cases scoped to the active organization."""
     stmt = select(Incident).where(Incident.organization_id == ctx.organization.id)
+    if is_synthetic is not None:
+        stmt = stmt.where(Incident.is_synthetic.is_(is_synthetic))
     if severity and severity != "all":
         stmt = stmt.where(Incident.severity == severity.lower())
     if inc_status and inc_status != "all":

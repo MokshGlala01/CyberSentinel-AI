@@ -375,12 +375,14 @@ def test_synthetic_dataset_isolation_and_reserved_ips(siem_env) -> None:
     dash_syn_json = dash_syn.json()
     assert dash_syn_json["total_events"] == 220
     assert dash_syn_json["is_realtime_monitoring"] is False
-    assert dash_syn_json["monitored_endpoints"] == 1
+    # Live assets are strictly excluded from synthetic dataset metrics
+    assert dash_syn_json["monitored_endpoints"] == 0
 
     dash_live = client.get("/api/v1/dashboard?dataset_mode=live", headers=analyst_hdr)
     assert dash_live.status_code == 200
     assert dash_live.json()["total_events"] == 0
     assert dash_live.json()["is_realtime_monitoring"] is True
+    assert dash_live.json()["monitored_endpoints"] == 1
 
 
 def test_agents_notifications_swagger_and_rate_limit(siem_env) -> None:

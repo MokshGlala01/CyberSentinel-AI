@@ -1,6 +1,6 @@
 # CyberSentinel AI — Phase 11 Test Results
 
-**Execution Date:** 2026-12-22  
+**Execution Date:** 2026-12-23  
 **Environment:** Windows PowerShell 5.1 · Python `3.14.10` · Node.js `v26.13.1` · Next.js `16.5.1` (Turbopack) · PostgreSQL (`localhost:5432/cybersentinel`)
 
 ---
@@ -28,7 +28,7 @@ Only tests actually executed in this repository are marked passing. Live externa
 | 15 | n8n notification | **PASS (Automated) · BLOCKED (Live `:5678`)** | `test_n8n_automation_templates_hmac_idempotency_and_failures` passed; live `POST http://localhost:5678/webhook/cybersentinel/critical-alert` returned **`401 Unauthorized`** (HTTP Basic Auth enabled on Webhook node). |
 | 16 | PDF report generation | **PASS (Automated)** | `test_report_center_pdf_csv_generation_preview_and_isolation`, `test_forensic_case_valid_upload_custody_tamper_and_pdf_report`, `test_authorized_assessment_workflow_imports_and_pdf_report`. |
 | 17 | Unauthorized access rejection | **PASS (Automated)** | `test_authentication_required_and_expired_rejected`, `test_cross_organization_isolation_and_audit`, `test_full_e2e_lifecycle_and_cross_org_isolation`, `test_security_headers_cors_ssrf_and_output_encoding`. |
-| 18 | Production build | **PASS** | `cd frontend; npm run build` (`Next.js 16.5.1` Turbopack, compiled in `4.4s`, TS `14.1s`, **`34/34` routes**, exit `0`). |
+| 18 | Production build | **PASS** | `cd frontend; npm run build` (`Next.js 16.5.1` Turbopack, compiled in `3.3s`, TS `13.9s`, **`35/35` routes**, exit `0`). |
 
 ---
 
@@ -37,7 +37,7 @@ Only tests actually executed in this repository are marked passing. Live externa
 - **Dependency Check (`pip check`):** `No broken requirements found.`
   - FastAPI `0.166.0`, Starlette `1.10.0`, `httpx` `0.29.0` (preserved for runtime integrations), `httpx2` `2.18.1` (recorded in `backend/requirements.txt` and `backend/requirements.lock` for Starlette `1.x` `TestClient`, requires Python `>=3.11`), `pytest` `9.2.0`, `pytest-asyncio` `1.5.0`.
 - **Ruff Lint (`ruff check .`):** `All checks passed!` (`0` errors, `0` warnings).
-- **Pytest (`python -m pytest -v`):** **`27 passed in 20.15s`** (`0` failed, `0` skipped, **`0` runtime warnings in pytest summary**).
+- **Pytest (`python -m pytest -v`):** **`43 passed in 32.35s`** (`0` failed, `0` skipped; includes `test_demo_dataset.py` and `test_siem_phase4.py` strict Live/Synthetic isolation verification, `test_org_onboarding.py`, and `test_database_health.py`).
   - Resolved `StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY'` in `backend/app/core/exceptions.py` line 42 and `httpx2` TestClient warning.
   - **Remaining third-party startup warning (not suppressed):** `pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.`
 - **Live PostgreSQL Verification (`localhost:5432/cybersentinel`):**
@@ -59,12 +59,12 @@ Only tests actually executed in this repository are marked passing. Live externa
 
 ## 4. Frontend Unit/Component Tests, Playwright E2E & Build (`frontend/`)
 
-- **Vitest (`npm test` / `vitest run`):** **`6 passed (6)`** test files, **`21 passed (21)`** tests (`13.90s`, `0` failed, `0` skipped; `e2e/**` and `tests/e2e/**` excluded). *(Note: sandboxed run emits a transient `EPERM: operation not permitted, open 'C:\Users\Dell\package.json'` lookup notice before all 21 tests pass.)*
-- **Playwright (`npx playwright test --list` & `e2e/homepage.spec.ts`):** `2 tests in 1 file` discovered (`should load the homepage successfully`, `should display CyberSentinel branding`); both passed in Chromium (`6.0s` each) with `http_proxy`/`https_proxy` cleared and `NO_PROXY=localhost,127.0.0.1`. *(Spawned `next dev` pipe remained open in the sandbox shell after writing `playwright-report/index.html` and was cancelled manually.)*
+- **Vitest (`npm test` / `vitest run`):** **`9 passed (9)`** test files, **`35 passed (35)`** tests (`17.48s`, `0` failed, `0` skipped; includes `tests/realtime-and-demo-dataset.test.tsx`, `tests/onboarding-and-rbac.test.tsx`, `tests/connectivity-and-demo-banner.test.tsx`; `e2e/**` and `tests/e2e/**` excluded). *(Note: sandboxed run emits a transient `EPERM: operation not permitted, open 'C:\Users\Dell\package.json'` lookup notice before all 35 tests pass.)*
+- **Playwright (`npx playwright test --workers=2 --reporter=list,html`):** **`6 passed (23.6s)`** in Chromium (`homepage.spec.ts` 2/2, `incidents.spec.ts` 3/3, `realtime-and-settings.spec.ts` 1/1 confirming zero Realtime console errors, zero `Unable to Render Module`, `/dashboard/incidents` `Live Only` -> 0 / `Synthetic Demo` -> 3 filtering, and `/dashboard` route unmount/remount).
 - **Prettier (`npm run format:check`):** Passed (`All matched files use Prettier code style!`).
 - **ESLint (`npm run lint`):** Passed (`exit 0`).
 - **TypeScript (`npx tsc --noEmit`):** Passed (`exit 0`).
-- **Production Build (`npm run build`):** Passed (`Next.js 16.5.1` Turbopack, **`34/34` routes**, exit `0`).
+- **Production Build (`npm run build`):** Passed (`Next.js 16.5.1` Turbopack, **`35/35` routes**, exit `0`).
 - **Dependency Audit (`npm audit --audit-level=moderate`):** `found 0 vulnerabilities` (from prior audit run on unchanged `frontend` runtime packages).
 
 ---

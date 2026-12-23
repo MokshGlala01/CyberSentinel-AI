@@ -205,11 +205,27 @@ export function DashboardHeader({ onOpenCommandPalette }: DashboardHeaderProps) 
           </Badge>
         ) : (
           <Badge
-            variant={realtime.status === "subscribed" ? "success" : "default"}
+            title={
+              realtime.errorMessage ??
+              (realtime.status === "subscribed"
+                ? "Supabase Realtime connected for active organization"
+                : "Supabase Auth active; Realtime stream on standby (REST API active)")
+            }
+            variant={
+              realtime.status === "subscribed"
+                ? "success"
+                : realtime.status === "error"
+                  ? "warning"
+                  : "default"
+            }
             className="hidden gap-1 font-mono text-[10px] xl:inline-flex"
           >
             <Radio className="size-3" />
-            {realtime.status === "subscribed" ? "Realtime: Live" : "Auth: Active"}
+            {realtime.status === "subscribed"
+              ? "Realtime: Live"
+              : realtime.status === "error"
+                ? "Realtime: Standby"
+                : "Auth: Active"}
           </Badge>
         )}
 

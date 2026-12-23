@@ -39,6 +39,7 @@ export default function EndpointsPage() {
   const [endpoints, setEndpoints] = useState(MONITORED_ENDPOINTS);
   const [liveAssets, setLiveAssets] = useState<AssetRecord[] | null>(null);
   const [liveAgents, setLiveAgents] = useState<AgentRecord[]>([]);
+  const [datasetFilter, setDatasetFilter] = useState<"all" | "live" | "synthetic">("all");
 
   // Registration dialogs
   const [assetOpen, setAssetOpen] = useState(false);
@@ -55,13 +56,15 @@ export default function EndpointsPage() {
     if (isDemoMode || !accessToken || !activeOrgId) {
       return;
     }
+    const isSyntheticParam =
+      datasetFilter === "all" ? undefined : datasetFilter === "synthetic";
     const [assetsRes, agentsRes] = await Promise.all([
-      fetchAssetsApi(accessToken, activeOrgId),
+      fetchAssetsApi(accessToken, activeOrgId, isSyntheticParam),
       fetchAgentsApi(accessToken, activeOrgId),
     ]);
     if (assetsRes.ok && assetsRes.data) setLiveAssets(assetsRes.data);
     if (agentsRes.ok && agentsRes.data) setLiveAgents(agentsRes.data);
-  }, [accessToken, activeOrgId, isDemoMode]);
+  }, [accessToken, activeOrgId, datasetFilter, isDemoMode]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -140,7 +143,21 @@ export default function EndpointsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {liveAssets && (
+            <select
+              aria-label="Filter endpoints by dataset"
+              value={datasetFilter}
+              onChange={(e) =>
+                setDatasetFilter(e.target.value as "all" | "live" | "synthetic")
+              }
+              className="border-input bg-background h-8 rounded-md border px-2 text-xs"
+            >
+              <option value="all">All Datasets</option>
+              <option value="live">Live Only</option>
+              <option value="synthetic">Synthetic Demo</option>
+            </select>
+          )}
           <Button asChild size="sm" variant="outline">
             <Link href="/dashboard/incidents">Playbook Containment</Link>
           </Button>
@@ -195,18 +212,25 @@ export default function EndpointsPage() {
                         </CardDescription>
                       </div>
                     </div>
-                    <Badge
-                      variant={
-                        asset.status === "active"
-                          ? "success"
-                          : asset.status === "isolated"
-                            ? "destructive"
-                            : "warning"
-                      }
-                      className="uppercase"
-                    >
-                      {asset.status}
-                    </Badge>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <Badge
+                        variant={
+                          asset.status === "active"
+                            ? "success"
+                            : asset.status === "isolated"
+                              ? "destructive"
+                              : "warning"
+                        }
+                        className="uppercase"
+                      >
+                        {asset.status}
+                      </Badge>
+                      {asset.is_synthetic && (
+                        <Badge variant="warning" className="text-[10px] uppercase">
+                          Synthetic
+                        </Badge>
+                      )}
+                    </div>
                   </CardHeader>
                   <CardContent className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
                     <div className="text-muted-foreground flex gap-3">

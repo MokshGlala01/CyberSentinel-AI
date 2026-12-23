@@ -41,6 +41,7 @@ class AssetOut(BaseModel):
     authorized_at: datetime | None = None
     target_url: str | None = None
     authorization_notes: str | None = None
+    is_synthetic: bool = False
     created_at: datetime
 
 

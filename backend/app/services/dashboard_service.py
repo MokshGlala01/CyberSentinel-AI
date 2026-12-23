@@ -34,8 +34,13 @@ def build_dashboard_metrics(
     recent_rows = event_repo.recent_events(organization_id, dataset_mode, limit=10)
     trend_samples = event_repo.events_for_trends(organization_id, dataset_mode)
 
-    critical_alerts = soc_repo.count_critical_open_alerts(organization_id)
-    incident_counts = soc_repo.count_incidents_by_status(organization_id)
+    is_synthetic_filter = dataset_mode == "synthetic"
+    critical_alerts = soc_repo.count_critical_open_alerts(
+        organization_id, is_synthetic=is_synthetic_filter
+    )
+    incident_counts = soc_repo.count_incidents_by_status(
+        organization_id, is_synthetic=is_synthetic_filter
+    )
     active_incidents = (
         incident_counts["new"]
         + incident_counts["triaged"]
@@ -49,8 +54,10 @@ def build_dashboard_metrics(
         + incident_counts["closed"]
         + incident_counts["eradicated"]
     )
-    assets = soc_repo.list_assets(organization_id)
-    monitored_endpoints = soc_repo.count_active_assets(organization_id)
+    assets = soc_repo.list_assets(organization_id, is_synthetic=is_synthetic_filter)
+    monitored_endpoints = soc_repo.count_active_assets(
+        organization_id, is_synthetic=is_synthetic_filter
+    )
 
     # Calculate posture score transparently from DB counts
     penalty = (

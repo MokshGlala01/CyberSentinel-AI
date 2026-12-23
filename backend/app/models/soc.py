@@ -74,6 +74,7 @@ class Asset(Base):
     )
     authorization_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     target_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -105,6 +106,7 @@ class Agent(Base):
     metadata_json: Mapped[Dict[str, Any]] = mapped_column(
         "metadata", JSON, default=dict, nullable=False
     )
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -467,6 +469,7 @@ class ForensicCase(Base):
     reconstructed_timeline: Mapped[List[Dict[str, Any]]] = mapped_column(
         JSON, default=list, nullable=False
     )
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -512,6 +515,7 @@ class EvidenceFile(Base):
     last_verified_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     uploaded_by: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
     )
@@ -655,6 +659,7 @@ class Notification(Base):
     severity: Mapped[str] = mapped_column(String(32), default="info", nullable=False)
     link_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
@@ -701,6 +706,7 @@ class AuditLog(Base):
     resource_type: Mapped[str] = mapped_column(String(120), nullable=False)
     resource_id: Mapped[UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     outcome: Mapped[str] = mapped_column(String(32), default="allowed", nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     ip_address: Mapped[str | None] = mapped_column(INET_TYPE, nullable=True)
     metadata_json: Mapped[Dict[str, Any]] = mapped_column(
         "metadata", JSON, default=dict, nullable=False
@@ -798,6 +804,7 @@ class MLModel(Base):
     )
     limitations: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     trained_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
@@ -835,6 +842,7 @@ class MLPrediction(Base):
     feature_contributions: Mapped[Dict[str, Any]] = mapped_column(
         JSON, default=dict, nullable=False
     )
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_by: Mapped[UUID | None] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
     )
@@ -1001,6 +1009,7 @@ class AutomationWorkflow(Base):
     n8n_workflow_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     trigger_event: Mapped[str] = mapped_column(String(120), nullable=False)
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     config: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     last_run_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
